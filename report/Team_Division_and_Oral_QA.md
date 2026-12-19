@@ -5,7 +5,7 @@
 | 組員 | 學號 | 負責模組 | 具體交付成果 | 人工完成／審核部分 |
 |---|---|---|---|---|
 | 林庭聖（組長） | `412261755` | 架構整合與雲端部署 | Option A 務實六角架構、Azure PostgreSQL 17、App Service、報告 V3 & 簡報 V4、Live Demo | 雲端權限設定、SSL 安全驗證、環境變數保管、回退標籤與最終驗收 |
-| 資料庫設計成員 | `請填寫` | 資料庫設計與正規化 | 7 強實體 E-R 圖、8 表 Schema 圖、1NF→BCNF / Heath 證明、`schema.sql`、`seed.sql`（146 筆）、`advanced.sql` | 逐頁核對 Silberschatz ch2/ch7 圖例、移除假 `payments` 與寫死 `current_status` |
+| 資料庫設計成員 | `請填寫` | 資料庫設計與正規化 | 7 強實體 E-R 圖、8 表 Schema 圖、1NF→BCNF / Heath 證明、`schema.sql`、`seed.sql`（148 筆）、`advanced.sql` | 逐頁核對 Silberschatz ch2/ch7 圖例、移除假 `payments` 與寫死 `current_status` |
 | 後端併發與資安成員 | `請填寫` | 交易安全與紅隊加固 | 雙跨表父鎖觸發器、`_lock_preferred_room` 防改價、`_upsert_guest_safe` 409、Default-Deny CSRF、限流器 | 實測併發防死鎖（23P01）、跨午夜 `Asia/Taipei` 時區、紅隊 7 P0 + 5 P1 修復 |
 | AI 與測試成員 | `請填寫` | AI ACL 與自動化驗證 | `GroqConciergeAdapter`、三層防離題與數字驗證器、GoF Strategy 評價、18+2+11 測試與冒煙腳本 | 驗證高透光/窗戶語意推薦、混合注入 0-Token 攔截、AI 使用透明報告 |
 
@@ -48,7 +48,7 @@
 - `PostgresReservationRepo._lock_preferred_room` 強制執行 `WHERE r.room_id = %s AND r.type_id = %s AND r.is_active = TRUE`；實機冒煙測試已驗證立即回傳 **HTTP 400** 拒絕。
 
 ### Q11：為何不用手機末 4 碼查單或評價？
-- 末 4 碼僅 10,000 種組合，極易遭自動化腳本窮舉竊取房客個資。系統強制驗證**完整正規化手機（7–15 碼）**，搭配 Per-IP 滑動視窗限流（10 次 / 300 秒）與 GoF Strategy 三模式驗證（支援一人多筆挑選）。
+- 末 4 碼僅 10,000 種組合，極易遭自動化腳本窮舉竊取房客個資。系統強制驗證**完整正規化手機（7–15 碼）**，搭配 Per-IP 滑動視窗限流（10 次 / 300 秒）與 GoF Strategy 雙模式驗證（已移除舊版 32 碼評價碼，並內建一鍵實測範例帳號與 3 筆未評已完成住宿）。
 
 ### Q12：為什麼保留原生 psycopg SQL 而不換成 SQLAlchemy ORM？
 - 本專題屬資料庫系統核心課程，依 Vaughn Vernon《IDDD》Ch. 12 `Persistence-Oriented Repository` 刻意保留透明可稽核的參數化 SQL，讓老師可直接檢驗 `FOR UPDATE`、`LATERAL JOIN`、`HAVING`、Expression Index 與 Partial Index。
