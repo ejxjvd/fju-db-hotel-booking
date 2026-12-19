@@ -40,10 +40,10 @@ def run_verify(conn: psycopg.Connection) -> None:
     titles = [
         "① 資料表與自動主鍵（預期 6 張表）",
         "② 約束定義與驗證狀態",
-        "③ 種子資料筆數核對（合計預期 53 筆）",
+        "③ 種子資料筆數核對（合計預期 121 筆）",
         "④ 房型與房況統計（合計預期 14 間）",
         "⑤ 有效訂單重疊檢查（預期 0 列）",
-        "⑥ 六表聯查核對（預期 10 列）",
+        "⑥ 六表聯查核對（預期 28 列）",
         "⑦ 進階資料庫物件（索引 / View / 函式 / 程序 / Trigger）",
     ]
     with conn.cursor() as cur:
@@ -77,6 +77,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=5432)
     parser.add_argument("--user", default="hotelrv")
     parser.add_argument("--dbname", default="hotel_booking")
+    parser.add_argument("--reseed", action="store_true", help="清空既有資料表並重新匯入最新 seed.sql（保留 schema）")
     args = parser.parse_args()
 
     password = os.environ.get("PGPASSWORD") or getpass.getpass(f"請輸入 PostgreSQL 密碼（{args.user}@{args.host}，輸入不會顯示）：")
@@ -112,13 +113,23 @@ def main() -> int:
                 run_sql_file(conn, DB_DIR / "schema.sql")
                 print("      schema.sql 執行完成。")
 
-            rt_count = conn.execute("SELECT count(*) FROM public.room_types").fetchone()[0]
-            if rt_count == 0:
-                print("      偵測到尚無種子資料，執行 database/seed.sql ...")
+            if args.reseed:
+                print("      --reseed 已啟用：清空六張資料表並重置自動編號 ...")
+                conn.execute(
+                    "TRUNCATE TABLE public.reviews, public.payments, public.reservations, "
+                    "public.guests, public.rooms, public.room_types RESTART IDENTITY CASCADE"
+                )
+                print("      重新匯入最新 database/seed.sql ...")
                 run_sql_file(conn, DB_DIR / "seed.sql")
                 print("      seed.sql 執行完成。")
             else:
-                print(f"      偵測到已有 {rt_count} 筆房型資料，跳過 seed.sql（避免重複匯入）。")
+                rt_count = conn.execute("SELECT count(*) FROM public.room_types").fetchone()[0]
+                if rt_count == 0:
+                    print("      偵測到尚無種子資料，執行 database/seed.sql ...")
+                    run_sql_file(conn, DB_DIR / "seed.sql")
+                    print("      seed.sql 執行完成。")
+                else:
+                    print(f"      偵測到已有 {rt_count} 筆房型資料，跳過 seed.sql（避免重複匯入）。")
 
             print("[3/4] 執行冪等進階物件 database/advanced.sql ...")
             run_sql_file(conn, DB_DIR / "advanced.sql")

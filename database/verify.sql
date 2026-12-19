@@ -33,10 +33,10 @@ counts(tbl, all_rows, batch_rows, expected) AS (
         ('標準單人房','豪華雙人房','尊爵雙人房','豪華四人房','總統套房')), 5 FROM public.room_types
     UNION ALL SELECT 'rooms', count(*), count(*) FILTER (WHERE room_number IN
         ('201','202','203','301','302','303','401','402','403','501','502','503','601','602')), 14 FROM public.rooms
-    UNION ALL SELECT 'guests', count(*), (SELECT count(*) FROM g), 10 FROM public.guests
-    UNION ALL SELECT 'reservations', count(*), (SELECT count(*) FROM b), 10 FROM public.reservations
-    UNION ALL SELECT 'payments', count(*), count(*) FILTER (WHERE reservation_id IN (SELECT reservation_id FROM b)), 9 FROM public.payments
-    UNION ALL SELECT 'reviews', count(*), count(*) FILTER (WHERE reservation_id IN (SELECT reservation_id FROM b)), 5 FROM public.reviews
+    UNION ALL SELECT 'guests', count(*), (SELECT count(*) FROM g), 25 FROM public.guests
+    UNION ALL SELECT 'reservations', count(*), (SELECT count(*) FROM b), 28 FROM public.reservations
+    UNION ALL SELECT 'payments', count(*), count(*) FILTER (WHERE reservation_id IN (SELECT reservation_id FROM b)), 27 FROM public.payments
+    UNION ALL SELECT 'reviews', count(*), count(*) FILTER (WHERE reservation_id IN (SELECT reservation_id FROM b)), 22 FROM public.reviews
 )
 SELECT tbl AS "資料表", all_rows AS "全表", batch_rows AS "本批", expected AS "預期",
        batch_rows = expected AS "符合" FROM counts;
@@ -55,7 +55,7 @@ JOIN public.rooms r ON r.room_id = a.room_id
 WHERE a.status <> 'Cancelled' AND b.status <> 'Cancelled'
   AND a.check_in_date < b.check_out_date AND b.check_in_date < a.check_out_date;
 
--- ⑥ 六表聯查，預期十列。先彙總付款避免重複計算；待付金額不計入實收。
+-- ⑥ 六表聯查，預期二十八列。先彙總付款避免重複計算；待付金額不計入實收。
 WITH pay AS (
     SELECT reservation_id, count(*) AS entries, sum(amount) AS billed,
            sum(amount) FILTER (WHERE payment_status = 'Paid') AS paid,

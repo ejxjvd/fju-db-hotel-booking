@@ -154,7 +154,7 @@ footer{padding:28px 0;font-size:14px;color:#e5dac4}
 .suggestions{padding:48px 0 80px}
 .suggestions h1{font-size:clamp(30px,4vw,44px)}
 .suggestions h2{font-size:25px;margin-top:36px}
-#recommend{margin-top:26px;grid-template-columns:1fr 1fr;gap:18px 24px}
+#recommend{margin-top:26px;grid-template-columns:1fr 1fr .65fr;gap:18px 24px}
 #recommend label{padding:0;border:0}
 #recommend input,#recommend textarea{background:#fff;border:1px solid #cfcabb;padding:10px;width:100%;height:auto;font-size:16px;display:block;margin-top:6px;color:var(--pine)}
 #recommend .request,.examples{grid-column:1/-1}
@@ -184,7 +184,7 @@ footer{padding:28px 0;font-size:14px;color:#e5dac4}
 
 /* V2.0：AI 直接訂房、硬性防離題提示、營收分析與刪除按鈕 */
 .guardrail-banner{margin:18px 0 8px;padding:14px 18px;border-left:4px solid #9e2a2b;background:#fdf2f2;color:#6c1d1e;font-size:15px;line-height:1.7}
-#ai-recommend{margin-top:20px;grid-template-columns:1fr 1fr;gap:18px 24px}
+#ai-recommend{margin-top:20px;grid-template-columns:1fr 1fr .65fr;gap:18px 24px}
 #ai-recommend label{padding:0;border:0}
 #ai-recommend input,#ai-recommend textarea{background:#fff;border:1px solid #cfcabb;padding:10px;width:100%;height:auto;font-size:16px;display:block;margin-top:6px;color:var(--pine)}
 #ai-recommend .request{grid-column:1/-1}
@@ -222,10 +222,79 @@ footer{padding:28px 0;font-size:14px;color:#e5dac4}
 .inline-tester label{padding:0;border:0}
 .inline-tester input{border:1px solid #cfcabb;height:38px;padding:4px 8px;background:#fff;font-size:15px}
 .avail-chip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.avail-chip{padding:14px 16px;background:var(--paper);border:1px solid #ddd6c7;display:flex;flex-direction:column;gap:4px}
+.avail-chip{padding:14px 16px;background:var(--paper);border:1px solid #ddd6c7;display:flex;flex-direction:column;gap:4px;color:var(--pine)}
+.avail-chip:hover{border-color:var(--pine);background:#f0f5f1;color:var(--pine)}
 .avail-chip strong{font-size:18px}
 .avail-chip span{font-size:14px;color:var(--muted)}
+
+/* 營運儀表板：日期區間篩選、每日長條圖、定價與營收分組表、樓層房態色塊圖 */
+.filter-toolbar{padding:20px 24px}
+.range-form{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;display:grid!important;grid-template-columns:1fr 1fr 140px;gap:14px;align-items:end}
+.range-form label{padding:0;border:0}
+.range-form input,.target-date-picker input,.compact-avail-form input{border:1px solid #cfcabb;height:40px;padding:4px 10px;background:#fff;font-size:15px}
+.range-form .btn{padding:10px 14px;height:40px}
+.preset-group{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.preset-btn{border:1px solid #c9ad77;background:#fffaf0;color:var(--pine);padding:6px 14px;border-radius:20px;font-size:14px;cursor:pointer}
+.preset-btn:hover{background:#eee2ca}
+.preset-btn.active{background:var(--pine);border-color:var(--pine);color:#fff}
+.kpi-sub{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.summary-badge{background:#f3eee3;color:var(--pine);padding:6px 12px;border-radius:20px;font-size:14px;font-weight:600}
+.daily-chart{display:flex;align-items:flex-end;gap:4px;height:210px;padding:18px 12px 6px;background:var(--paper);border:1px solid #e4ddd0;border-radius:4px;overflow-x:auto}
+.chart-col{flex:1 1 0;min-width:10px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.chart-bar-wrap{width:100%;flex:1;display:flex;align-items:flex-end;justify-content:center}
+.chart-bar{width:76%;max-width:28px;background:linear-gradient(180deg,#1d5c4f 0%,#103b33 100%);border-radius:3px 3px 0 0;transition:opacity .15s}
+.chart-bar.empty{background:#ddd6c7;border-radius:1px}
+.chart-col:hover .chart-bar{background:linear-gradient(180deg,#c9a25e 0%,#9b7534 100%)}
+.chart-label{height:18px;font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.daily-details summary{cursor:pointer;color:var(--pine);font-weight:600;font-size:14px}
+.grouped-table .group-header-row th{text-align:center;font-size:13px;letter-spacing:.08em;border-bottom:2px solid #d7cebd}
+.th-group-price{background:#f6efe0!important;color:#6e501f!important;border-right:2px solid #d7cebd}
+.th-group-rev{background:#e9f1ee!important;color:#103b33!important}
+.col-divider-right{border-right:2px solid #d7cebd!important}
+.price-cell{color:#7c5820;font-weight:600;background:#fcf9f2}
+.rev-cell{font-weight:700;color:var(--pine)}
+.target-date-picker{border:0;padding:0;font-size:14px;color:var(--muted);min-width:180px}
+.rack-legend{display:flex;flex-wrap:wrap;gap:10px}
+.legend-item{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:600;border:1px solid transparent}
+.legend-item i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.st-available{background:#e8f5ee;color:#165c39;border-color:#b8dec8}
+.st-available i,.seg-available{background:#1f7a4c}
+.st-occupied{background:#e8f1fb;color:#164a82;border-color:#b7d1ef}
+.st-occupied i,.seg-occupied{background:#1d5fa7}
+.st-cleaning{background:#fef5e4;color:#8a5600;border-color:#f0d29c}
+.st-cleaning i,.seg-cleaning{background:#d48806}
+.st-maintenance{background:#fdeceb;color:#931e15;border-color:#efc0bc}
+.st-maintenance i,.seg-maintenance{background:#c0392b}
+.th-st-available{color:#165c39!important}
+.th-st-occupied{color:#164a82!important}
+.th-st-cleaning{color:#8a5600!important}
+.th-st-maintenance{color:#931e15!important}
+.count-pill{display:inline-block;min-width:28px;text-align:center;padding:2px 9px;border-radius:12px;font-size:13px;font-weight:700;border:1px solid transparent}
+.count-pill.zero{background:#f2eee6;color:#9aa39e;font-weight:400}
+.stack-bar{display:flex;width:130px;height:12px;border-radius:6px;overflow:hidden;background:#ece7dc}
+.stack-bar span{display:block;height:100%}
+.pivot-total-row td{background:#f3eee3;border-top:2px solid #c9beaa}
+.room-rack{display:flex;flex-direction:column;gap:12px}
+.rack-floor-row{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:stretch}
+.rack-floor-label{display:flex;align-items:center;justify-content:center;background:var(--pine);color:var(--gold);font-family:Georgia,serif;font-size:18px;font-weight:700;border-radius:4px}
+.rack-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.rack-card{border:1px solid;border-left-width:5px;border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.rack-card.st-available{border-left-color:#1f7a4c}
+.rack-card.st-occupied{border-left-color:#1d5fa7}
+.rack-card.st-cleaning{border-left-color:#d48806}
+.rack-card.st-maintenance{border-left-color:#c0392b}
+.rack-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rack-card-top strong{font-size:20px;font-family:Georgia,serif}
+.rack-status-text{font-size:12px;font-weight:700}
+.rack-type{font-size:13px;opacity:.92}
+.rack-stay{font-size:12px;margin-top:2px;font-weight:600;opacity:.9}
+.compact-avail-form{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;display:grid!important;grid-template-columns:1fr 1fr;gap:12px}
+.compact-avail-form label{padding:0;border:0}
+.compact-avail-form .btn{padding:10px;align-self:end}
 @media(max-width:860px){
- .analytics-two-col,.inline-tester,.inline-guest-grid{grid-template-columns:1fr}
- #ai-recommend{grid-template-columns:1fr}
+ .analytics-two-col,.inline-tester,.inline-guest-grid,.range-form,.compact-avail-form{grid-template-columns:1fr}
+ #ai-recommend,#recommend{grid-template-columns:1fr}
+ .rack-floor-row{grid-template-columns:1fr}
+ .rack-floor-label{padding:6px;font-size:15px}
 }

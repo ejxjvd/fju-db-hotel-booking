@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from secrets import token_bytes
 from decimal import Decimal
 import re
@@ -16,7 +16,7 @@ from db import DatabaseNotConfigured, database, write_database
 from settings import settings, secret
 from payments import authorize, csrf_token, grant_payment, payments
 from recommendations import recommendations
-from stay import InvalidStay, NO_OVERLAP, stay_params
+from stay import InvalidStay, NO_OVERLAP, TAIPEI, stay_params
 from reviews import init_review_key, review_code, reviews
 
 app = Flask(__name__)
@@ -175,48 +175,147 @@ def search_rooms():
         return jsonify(rows)
 
 
-def query_analytics():
-    """商業分析與空房狀態彙總（優先讀取 advanced.sql 之檢視表 v_room_type_revenue / v_available_rooms_summary）。"""
+def _parse_iso_date(raw, label):
+    val = (raw or "").strip()
+    if not val:
+        return None
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", val):
+        raise InvalidStay(f"{label}格式不正確，請使用 YYYY-MM-DD。")
+    try:
+        return date.fromisoformat(val)
+    except ValueError:
+        raise InvalidStay(f"{label}不是有效的日曆日期。")
+
+
+def parse_analytics_filters(args):
+    today = datetime.now(TAIPEI).date()
+    range_mode = (args.get("range") or "").strip().lower()
+    target_date = _parse_iso_date(args.get("target_date"), "房態檢視日期") or today
+    if range_mode == "all":
+        return {"start_date": None, "end_date": None, "target_date": target_date, "all_time": True}
+
+    start_raw = args.get("start_date")
+    end_raw = args.get("end_date")
+    if bool((start_raw or "").strip()) != bool((end_raw or "").strip()):
+        raise InvalidStay("請同時提供開始日期與結束日期。")
+
+    if start_raw and end_raw:
+        start_date = _parse_iso_date(start_raw, "開始日期")
+        end_date = _parse_iso_date(end_raw, "結束日期")
+    else:
+        end_date = today
+        start_date = today - timedelta(days=29)
+
+    if start_date > end_date:
+        raise InvalidStay("開始日期不可晚於結束日期。")
+    if (end_date - start_date).days > 366:
+        raise InvalidStay("查詢日期區間最多 366 天。")
+
+    return {"start_date": start_date, "end_date": end_date, "target_date": target_date, "all_time": False}
+
+
+def query_analytics(start_date=None, end_date=None, target_date=None, all_time=False):
+    """營運營收分析、每日統計與分樓層即時房態（搭配日期篩選與房態日期）。"""
+    today = datetime.now(TAIPEI).date()
+    target_date = target_date or today
+    if not all_time and (start_date is None or end_date is None):
+        end_date = today
+        start_date = today - timedelta(days=29)
+
+    date_where = ""
+    date_params = {}
+    if not all_time:
+        date_where = " AND b.check_in_date BETWEEN %(start_date)s AND %(end_date)s"
+        date_params = {"start_date": start_date, "end_date": end_date}
+
     with database() as conn:
-        if _has_view(conn, "v_room_type_revenue"):
-            revenue_rows = conn.execute(
+        overall = conn.execute(
+            """
+            WITH paid_totals AS (
+                SELECT p.reservation_id,
+                       sum(p.amount) FILTER (WHERE p.payment_status = 'Paid') AS paid_amount
+                FROM public.payments p
+                GROUP BY p.reservation_id
+            )
+            SELECT count(b.reservation_id) AS active_orders,
+                   coalesce(sum(b.check_out_date - b.check_in_date), 0) AS total_nights,
+                   coalesce(sum(b.total_price), 0) AS total_revenue,
+                   round(coalesce(avg(b.total_price), 0), 2) AS avg_order_amount,
+                   coalesce(max(b.total_price), 0) AS max_order_amount,
+                   coalesce(min(b.total_price), 0) AS min_order_amount,
+                   coalesce(sum(pt.paid_amount), 0) AS paid_revenue
+            FROM public.reservations b
+            LEFT JOIN paid_totals pt ON pt.reservation_id = b.reservation_id
+            WHERE b.status <> 'Cancelled'""" + date_where,
+            date_params,
+        ).fetchone()
+
+        revenue_rows = conn.execute(
+            """
+            WITH paid_totals AS (
+                SELECT p.reservation_id,
+                       sum(p.amount) FILTER (WHERE p.payment_status = 'Paid') AS paid_amount
+                FROM public.payments p
+                GROUP BY p.reservation_id
+            )
+            SELECT t.type_id,
+                   t.type_name,
+                   t.base_price,
+                   t.capacity,
+                   count(b.reservation_id) AS booking_count,
+                   coalesce(sum(b.check_out_date - b.check_in_date), 0) AS total_nights,
+                   coalesce(sum(b.total_price), 0) AS total_revenue,
+                   round(coalesce(avg(b.total_price), 0), 2) AS avg_order_amount,
+                   coalesce(max(b.total_price), 0) AS max_order_amount,
+                   coalesce(min(b.total_price), 0) AS min_order_amount,
+                   coalesce(sum(pt.paid_amount), 0) AS paid_revenue
+            FROM public.room_types t
+            LEFT JOIN public.rooms r USING (type_id)
+            LEFT JOIN public.reservations b
+                   ON b.room_id = r.room_id AND b.status <> 'Cancelled'""" + date_where + """
+            LEFT JOIN paid_totals pt ON pt.reservation_id = b.reservation_id
+            GROUP BY t.type_id, t.type_name, t.base_price, t.capacity
+            ORDER BY total_revenue DESC, t.base_price, t.type_id
+            """,
+            date_params,
+        ).fetchall()
+
+        if all_time:
+            bounds = conn.execute(
                 """
-                SELECT type_id, type_name, base_price, capacity,
-                       booking_count, total_revenue, avg_order_amount,
-                       max_order_amount, min_order_amount, paid_revenue
-                FROM public.v_room_type_revenue
-                WHERE booking_count >= 1
-                ORDER BY total_revenue DESC, base_price, type_id
+                SELECT min(check_in_date) AS min_d
+                FROM public.reservations
+                WHERE status <> 'Cancelled'
                 """
-            ).fetchall()
+            ).fetchone()
+            daily_end = today
+            min_d = bounds["min_d"] if bounds and bounds["min_d"] else (today - timedelta(days=29))
+            daily_start = max(min_d, today - timedelta(days=89))
+            if daily_start > daily_end:
+                daily_start = daily_end - timedelta(days=29)
         else:
-            revenue_rows = conn.execute(
-                """
-                WITH paid_totals AS (
-                    SELECT p.reservation_id,
-                           sum(p.amount) FILTER (WHERE p.payment_status = 'Paid') AS paid_amount
-                    FROM public.payments p
-                    GROUP BY p.reservation_id
-                )
-                SELECT t.type_id,
-                       t.type_name,
-                       t.base_price,
-                       t.capacity,
-                       count(b.reservation_id) AS booking_count,
-                       sum(b.total_price) AS total_revenue,
-                       round(avg(b.total_price), 2) AS avg_order_amount,
-                       max(b.total_price) AS max_order_amount,
-                       min(b.total_price) AS min_order_amount,
-                       coalesce(sum(pt.paid_amount), 0) AS paid_revenue
-                FROM public.room_types t
-                JOIN public.rooms r USING (type_id)
-                JOIN public.reservations b ON b.room_id = r.room_id AND b.status <> 'Cancelled'
-                LEFT JOIN paid_totals pt ON pt.reservation_id = b.reservation_id
-                GROUP BY t.type_id, t.type_name, t.base_price, t.capacity
-                HAVING count(b.reservation_id) >= 1
-                ORDER BY total_revenue DESC, t.base_price, t.type_id
-                """
-            ).fetchall()
+            daily_start = start_date
+            daily_end = end_date
+
+        daily_rows = conn.execute(
+            """
+            SELECT d.stat_date::text AS date,
+                   count(b.reservation_id) AS occupied_rooms,
+                   coalesce(sum(t.base_price), 0) AS nightly_revenue,
+                   count(b.reservation_id) FILTER (WHERE b.check_in_date = d.stat_date) AS new_bookings
+            FROM generate_series(%(daily_start)s::date, %(daily_end)s::date, interval '1 day') AS gs(stat_date)
+            CROSS JOIN LATERAL (SELECT gs.stat_date::date AS stat_date) d
+            LEFT JOIN public.reservations b
+                   ON b.status <> 'Cancelled'
+                  AND b.check_in_date <= d.stat_date
+                  AND b.check_out_date > d.stat_date
+            LEFT JOIN public.rooms r ON r.room_id = b.room_id
+            LEFT JOIN public.room_types t ON t.type_id = r.type_id
+            GROUP BY d.stat_date
+            ORDER BY d.stat_date
+            """,
+            {"daily_start": daily_start, "daily_end": daily_end},
+        ).fetchall()
 
         top_rated_rows = conn.execute(
             """
@@ -261,23 +360,86 @@ def query_analytics():
                 """
             ).fetchall()
 
-        overall = conn.execute(
+        rack_rows = conn.execute(
             """
-            SELECT count(*) AS active_orders,
-                   coalesce(sum(total_price), 0) AS total_revenue,
-                   round(coalesce(avg(total_price), 0), 2) AS avg_order_amount,
-                   coalesce(max(total_price), 0) AS max_order_amount,
-                   coalesce(min(total_price), 0) AS min_order_amount
-            FROM public.reservations
-            WHERE status <> 'Cancelled'
-            """
-        ).fetchone()
+            SELECT r.room_id,
+                   r.room_number,
+                   left(r.room_number, 1) || 'F' AS floor,
+                   t.type_id,
+                   t.type_name,
+                   t.capacity,
+                   t.base_price,
+                   r.current_status,
+                   b.reservation_id,
+                   b.check_in_date::text AS check_in_date,
+                   b.check_out_date::text AS check_out_date,
+                   b.status AS reservation_status,
+                   CASE
+                       WHEN r.current_status = 'Maintenance' THEN 'Maintenance'
+                       WHEN r.current_status = 'Cleaning' THEN 'Cleaning'
+                       WHEN b.reservation_id IS NOT NULL THEN 'Occupied'
+                       ELSE 'Available'
+                   END AS effective_status
+            FROM public.rooms r
+            JOIN public.room_types t ON t.type_id = r.type_id
+            LEFT JOIN LATERAL (
+                SELECT res.reservation_id, res.check_in_date, res.check_out_date, res.status
+                FROM public.reservations res
+                WHERE res.room_id = r.room_id
+                  AND res.status <> 'Cancelled'
+                  AND res.check_in_date <= %(target_date)s
+                  AND res.check_out_date > %(target_date)s
+                ORDER BY res.check_in_date DESC
+                LIMIT 1
+            ) b ON TRUE
+            ORDER BY r.room_number
+            """,
+            {"target_date": target_date},
+        ).fetchall()
+
+    # 依樓層與房型彙整樞紐統計，保證與房態卡片完全一致
+    pivot_map = {}
+    for row in rack_rows:
+        key = (row["floor"], row["type_id"], row["type_name"], row["base_price"], row["capacity"])
+        item = pivot_map.setdefault(key, {
+            "floor": row["floor"],
+            "type_id": row["type_id"],
+            "type_name": row["type_name"],
+            "base_price": row["base_price"],
+            "capacity": row["capacity"],
+            "total_rooms": 0,
+            "available_rooms": 0,
+            "occupied_rooms": 0,
+            "cleaning_rooms": 0,
+            "maintenance_rooms": 0,
+        })
+        item["total_rooms"] += 1
+        st = row["effective_status"]
+        if st == "Available":
+            item["available_rooms"] += 1
+        elif st == "Occupied":
+            item["occupied_rooms"] += 1
+        elif st == "Cleaning":
+            item["cleaning_rooms"] += 1
+        elif st == "Maintenance":
+            item["maintenance_rooms"] += 1
+
+    room_pivot = sorted(pivot_map.values(), key=lambda x: (x["floor"], x["base_price"], x["type_id"]))
 
     return {
+        "filters": {
+            "start_date": daily_start.isoformat(),
+            "end_date": daily_end.isoformat(),
+            "target_date": target_date.isoformat(),
+            "range": "all" if all_time else "custom",
+        },
         "overall": overall,
         "revenue_by_type": revenue_rows,
+        "daily_revenue": daily_rows,
         "top_rated_types": top_rated_rows,
         "room_inventory": inventory_rows,
+        "room_pivot": room_pivot,
+        "room_rack": rack_rows,
     }
 
 
@@ -288,7 +450,8 @@ def analytics_page():
 
 @app.get("/api/analytics")
 def analytics_api():
-    return jsonify(query_analytics())
+    filters = parse_analytics_filters(request.args)
+    return jsonify(query_analytics(**filters))
 
 
 # 訂房頁與寫入端點共用日期、人數及房型驗證。

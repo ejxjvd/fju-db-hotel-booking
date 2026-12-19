@@ -1,4 +1,5 @@
-"""離線測試：驗證 /analytics 與 DELETE /api/reservations/<id> 之授權、CSRF 與交易邏輯。"""
+"""離線測試：驗證 /analytics（移除數學式、日期篩選、每日營收、房態樞紐）與 DELETE /api/reservations/<id>。"""
+from datetime import date
 from secrets import token_bytes
 from time import time
 import unittest
@@ -82,21 +83,46 @@ class DeleteAndAnalyticsTests(unittest.TestCase):
             resp2 = self.client.delete("/api/reservations/13", headers={"X-CSRF-Token": "tok"})
         self.assertEqual(resp2.status_code, 409)
 
-    def test_analytics_page_and_api(self):
+    def test_analytics_page_hides_math_and_renders_dashboard(self):
         resp_page = self.client.get("/analytics")
         self.assertEqual(resp_page.status_code, 200)
-        self.assertIn("營收報表與空房間判定方法", resp_page.get_data(as_text=True))
+        html = resp_page.get_data(as_text=True)
+        self.assertIn("營運營收與即時房態儀表板", html)
+        self.assertIn("房型定價與營收對照分析", html)
+        self.assertIn("每日營收與入住房數統計", html)
+        self.assertIn("房況樞紐總覽與分樓層房態圖", html)
+        self.assertNotIn("NOT (existing.check_in_date", html)
+        self.assertNotIn("空房間判定方法", html)
+        self.assertNotIn("HAVING AVG(rating)", html)
 
+    def test_analytics_api_filters_and_validation(self):
         sample = {
-            "overall": {"active_orders": 9, "total_revenue": 31800},
-            "revenue_by_type": [],
+            "filters": {"start_date": "2026-12-01", "end_date": "2026-12-19", "target_date": "2026-12-19", "range": "custom"},
+            "overall": {"active_orders": 12, "total_revenue": 64000, "paid_revenue": 57000},
+            "revenue_by_type": [{"type_name": "總統套房", "base_price": 8800, "total_revenue": 35200}],
+            "daily_revenue": [{"date": "2026-12-19", "occupied_rooms": 2, "nightly_revenue": 7000, "new_bookings": 1}],
             "top_rated_types": [],
             "room_inventory": [],
+            "room_pivot": [{"floor": "3F", "type_name": "豪華雙人房", "total_rooms": 3, "available_rooms": 1, "occupied_rooms": 1, "cleaning_rooms": 0, "maintenance_rooms": 1}],
+            "room_rack": [{"room_number": "301", "floor": "3F", "effective_status": "Occupied"}],
         }
-        with patch.object(hotel_app, "query_analytics", return_value=sample):
-            resp_api = self.client.get("/api/analytics")
-        self.assertEqual(resp_api.status_code, 200)
-        self.assertEqual(resp_api.get_json()["overall"]["active_orders"], 9)
+        with patch.object(hotel_app, "query_analytics", return_value=sample) as mock_q:
+            resp = self.client.get("/api/analytics?start_date=2026-12-01&end_date=2026-12-19&target_date=2026-12-19")
+        self.assertEqual(resp.status_code, 200)
+        body = resp.get_json()
+        self.assertEqual(body["overall"]["active_orders"], 12)
+        self.assertEqual(len(body["daily_revenue"]), 1)
+        self.assertEqual(body["room_pivot"][0]["occupied_rooms"], 1)
+        mock_q.assert_called_once_with(
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 19),
+            target_date=date(2026, 12, 19),
+            all_time=False,
+        )
+
+        # 無效區間回 400
+        self.assertEqual(self.client.get("/api/analytics?start_date=2026-12-20&end_date=2026-12-01").status_code, 400)
+        self.assertEqual(self.client.get("/api/analytics?start_date=2026-12-01").status_code, 400)
 
     def test_fake_payment_routes_disabled(self):
         self.assertEqual(self.client.get("/payment?reservation_id=1").status_code, 404)

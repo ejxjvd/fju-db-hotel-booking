@@ -15,11 +15,11 @@ BEGIN
     -- 專用信箱為批次識別，跨日重跑也不重新產生訂單。
     SELECT count(*) INTO guest_count FROM guests
     WHERE email LIKE 'hb4-%@example.invalid';
-    IF guest_count = 10 AND (
+    IF guest_count = 25 AND (
         SELECT count(DISTINCT email) FROM guests
-        WHERE email ~ '^hb4-(0[1-9]|10)@example[.]invalid$'
-    ) = 10 THEN
-        RAISE NOTICE '已找到本批十個測試信箱，略過匯入。請執行 verify.sql 核對資料。';
+        WHERE email ~ '^hb4-(0[1-9]|1[0-9]|2[0-5])@example[.]invalid$'
+    ) = 25 THEN
+        RAISE NOTICE '已找到本批 25 個測試信箱，略過匯入。請執行 verify.sql 核對資料。';
         RETURN;
     ELSIF guest_count > 0 THEN
         RAISE EXCEPTION '測試信箱有衝突或資料不完整，請先核對 guests。';
@@ -68,32 +68,63 @@ BEGIN
         ('01','星禾','林'), ('02','晴嵐','陳'), ('03','沐川','黃'),
         ('04','知夏','張'), ('05','雲澄','吳'), ('06','映海','周'),
         ('07','若竹','許'), ('08','晨光','蔡'), ('09','冬青','李'),
-        ('10','雨棠','王')
+        ('10','雨棠','王'), ('11','澄溪','鄭'), ('12','安然','謝'),
+        ('13','語桐','洪'), ('14','思遠','邱'), ('15','允浩','廖'),
+        ('16','沁妤','賴'), ('17','子軒','徐'), ('18','品睿','蘇'),
+        ('19','樂芙','葉'), ('20','柏言','莊'), ('21','心潔','呂'),
+        ('22','佑庭','江'), ('23','書雅','何'), ('24','家銘','羅'),
+        ('25','靜宜','高')
     ) AS v(code, given, family);
 
-    -- 日期偏移量單位為天。新房號沒有舊訂單，有效住宿區間以退房日為開放端點。
+    -- 日期偏移量單位為天。涵蓋過去 60 天已完成訂單（22 筆）、當日入住（2 筆）、未來預訂（3 筆）與取消（1 筆）。
+    -- 所有非 Cancelled 訂單於同房號均採半開區間 [check_in, check_out)，嚴格零重疊。
     INSERT INTO reservations
         (guest_id, room_id, check_in_date, check_out_date, total_price, status, created_at)
     SELECT g.guest_id, r.room_id, CURRENT_DATE + v.arrival, CURRENT_DATE + v.departure,
            (v.departure - v.arrival) * t.base_price, v.state,
            CURRENT_DATE + v.booked + TIME '10:00'
     FROM (VALUES
-        ('01','201',-42,-40,-50,'Completed'),
-        ('02','301',-32,-29,-45,'Completed'),
-        ('03','401',-22,-20,-35,'Completed'),
-        ('04','501',-13,-10,-24,'Completed'),
-        ('05','601', -5, -4,-18,'Completed'),
-        ('06','201',  3,  5, -6,'Confirmed'),
-        ('07','302',  7, 10, -5,'Confirmed'),
+        -- 標準單人房 (2F, NT$1,800) — 4 Completed
+        ('01','201',-55,-53,-60,'Completed'),
+        ('02','203',-44,-41,-50,'Completed'),
+        ('03','201',-28,-26,-34,'Completed'),
+        ('04','203',-12,-10,-19,'Completed'),
+        -- 豪華雙人房 (3F, NT$2,500) — 5 Completed
+        ('05','301',-52,-50,-59,'Completed'),
+        ('06','302',-40,-37,-47,'Completed'),
+        ('07','301',-25,-23,-31,'Completed'),
+        ('08','302',-16,-14,-22,'Completed'),
+        ('09','301', -6, -4,-13,'Completed'),
+        -- 尊爵雙人房 (4F, NT$3,500) — 5 Completed
+        ('10','401',-50,-48,-57,'Completed'),
+        ('11','402',-36,-34,-42,'Completed'),
+        ('12','401',-23,-20,-29,'Completed'),
+        ('13','402',-15,-13,-21,'Completed'),
+        ('14','401', -5, -3,-12,'Completed'),
+        -- 豪華四人房 (5F, NT$4,500) — 4 Completed
+        ('15','501',-47,-45,-54,'Completed'),
+        ('16','502',-31,-28,-38,'Completed'),
+        ('17','503',-19,-17,-26,'Completed'),
+        ('18','502', -8, -6,-15,'Completed'),
+        -- 總統套房 (6F, NT$8,800) — 4 Completed
+        ('19','601',-46,-44,-53,'Completed'),
+        ('20','601',-30,-29,-37,'Completed'),
+        ('21','601',-14,-12,-21,'Completed'),
+        ('22','601', -4, -2,-10,'Completed'),
+        -- 當日入住中（2 筆，用於房態圖即時標示藍色已預訂）
+        ('23','301', -1,  2, -6,'Confirmed'),
+        ('24','501',  0,  2, -4,'Confirmed'),
+        -- 未來有效訂單（3 筆，含回訪房客 06、08）與取消（1 筆，房客 10）
+        ('25','201',  3,  5, -5,'Confirmed'),
+        ('06','302',  7, 10, -5,'Confirmed'),
         ('08','402', 12, 14, -3,'Pending'),
-        ('09','502', 18, 22, -2,'Confirmed'),
         ('10','301', 25, 26, -1,'Cancelled')
     ) AS v(code, num, arrival, departure, booked, state)
     JOIN guests g ON g.email = 'hb4-' || v.code || '@example.invalid'
     JOIN rooms r ON r.room_number = v.num
     JOIN room_types t ON t.type_id = r.type_id;
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
-    IF inserted_count <> 10 THEN RAISE EXCEPTION '訂房筆數異常'; END IF;
+    IF inserted_count <> 28 THEN RAISE EXCEPTION '訂房筆數異常'; END IF;
 
     IF EXISTS (
         SELECT FROM reservations a JOIN reservations b
@@ -104,10 +135,11 @@ BEGIN
           AND a.check_in_date < b.check_out_date AND b.check_in_date < a.check_out_date
     ) THEN RAISE EXCEPTION '同房有效訂單日期重疊'; END IF;
 
-    -- 五筆退房時結清、三筆預付、一筆待付。取消的訂單不建立付款。
+    -- 22 筆退房結清、4 筆預付確認、1 筆待付；取消訂單不建立付款。
     INSERT INTO payments (reservation_id, amount, payment_method, payment_status, payment_date)
     SELECT b.reservation_id, b.total_price,
-           CASE WHEN b.status = 'Completed' THEN 'Cash'
+           CASE WHEN b.status = 'Completed' AND (b.reservation_id % 2 = 0) THEN 'Cash'
+                WHEN b.status = 'Completed' THEN 'CreditCard'
                 WHEN b.status = 'Pending' THEN 'BankTransfer' ELSE 'CreditCard' END,
            CASE WHEN b.status = 'Pending' THEN 'Pending' ELSE 'Paid' END,
            CASE WHEN b.status = 'Completed' THEN b.check_out_date + TIME '11:00'
@@ -115,23 +147,40 @@ BEGIN
     FROM reservations b JOIN guests g USING (guest_id)
     WHERE g.email LIKE 'hb4-%@example.invalid' AND b.status <> 'Cancelled';
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
-    IF inserted_count <> 9 THEN RAISE EXCEPTION '付款筆數異常'; END IF;
+    IF inserted_count <> 27 THEN RAISE EXCEPTION '付款筆數異常'; END IF;
 
-    -- 每位測試房客只有一筆訂單，僅在完成住宿後的隔天留下評價。
+    -- 22 則真實感住宿評價（每種房型 4 至 5 則，均於完成住宿隔日留評）。
     INSERT INTO reviews (reservation_id, rating, comment, created_at)
     SELECT b.reservation_id, v.stars, v.body, b.check_out_date + 1 + TIME '15:00'
     FROM (VALUES
-        ('01',4,'書桌夠大，晚上看資料很方便，希望多一個插座。'),
-        ('02',5,'窗邊沙發很舒服，兩個人坐著喝茶剛剛好。'),
-        ('03',4,'浴缸看得到夜景，放水速度稍慢。'),
-        ('04',3,'四個人的行李都放得下，走廊的聲音有點明顯。'),
-        ('05',5,'露台視野很好，兩間臥室讓家人能各自休息。')
+        ('01',4,'書桌夠大，晚上整理簡報很方便，若床頭多一個插座會更好。'),
+        ('02',5,'出差連續住三晚很安靜，採光與閱讀燈亮度都讓人滿意。'),
+        ('03',4,'單人空間設計俐落，浴室水壓充足，性價比很高。'),
+        ('04',3,'地點方便且價格實惠，但靠近電梯口偶爾會聽見腳步聲。'),
+        ('05',5,'窗邊沙發非常舒服，兩個人坐著喝茶聊天剛剛好。'),
+        ('06',4,'房內整潔度很好，衣櫃空間夠放兩個大行李箱。'),
+        ('07',5,'床墊軟硬適中睡得超好，下次來台北還會優先回住！'),
+        ('08',4,'淋浴間乾濕分離做得不錯，空調風向也很柔和。'),
+        ('09',5,'櫃檯服務親切，入住與退房流程快速，整體體驗極佳。'),
+        ('10',5,'高樓層視野遼闊，景觀浴缸泡澡看夜景真的很療癒。'),
+        ('11',4,'加大雙人床非常寬敞，休憩區適合晚上小酌放鬆。'),
+        ('12',4,'夜景漂亮、備品齊全，唯獨浴缸放水速度稍微偏慢。'),
+        ('13',5,'紀念日入住非常驚喜，隔音極佳完全不受外面干擾。'),
+        ('14',4,'雙人沙發很舒適，若能增加更多掛衣勾會更貼心。'),
+        ('15',3,'四個人的行李都放得下，但尖峰時段走廊聲音略明顯。'),
+        ('16',4,'共享餐桌很實用，家人買宵夜回來聚在一起吃很方便。'),
+        ('17',5,'帶長輩跟小孩都很滿意，兩張雙人床寬敞且清潔徹底。'),
+        ('18',4,'收納櫃設計豐富，四個人住兩晚也不覺得擁擠。'),
+        ('19',5,'露台視野無敵，兩間臥室讓全家大小都能各自好好休息。'),
+        ('20',5,'獨立客廳氣派又溫馨，夜景一覽無遺，值得特別的日子體驗。'),
+        ('21',4,'整體硬體維護得不錯，餐桌與沙發區很適合小型聚會。'),
+        ('22',5,'服務細節無可挑剔，私人露台看城市燈光令人難忘。')
     ) AS v(code, stars, body)
     JOIN guests g ON g.email = 'hb4-' || v.code || '@example.invalid'
     JOIN reservations b ON b.guest_id = g.guest_id
     WHERE b.status = 'Completed' AND b.check_out_date < CURRENT_DATE;
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
-    IF inserted_count <> 5 THEN RAISE EXCEPTION '評價筆數異常'; END IF;
+    IF inserted_count <> 22 THEN RAISE EXCEPTION '評價筆數異常'; END IF;
 END;
 $seed$;
 

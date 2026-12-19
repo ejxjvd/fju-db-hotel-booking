@@ -25,7 +25,7 @@ class LiveClient:
 
     def request(self, method: str, path: str, data=None, headers=None, timeout: int = 30):
         url = self.base_url + path
-        req_headers = {"User-Agent": "fju-hotel-smoke-test/1.0"}
+        req_headers = {"User-Agent": "fju-hotel-smoke-test/2.0"}
         if headers:
             req_headers.update(headers)
         body = None
@@ -51,7 +51,7 @@ def parse_json(raw: str):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="線上 Azure 飯店訂房系統冒煙測試")
+    parser = argparse.ArgumentParser(description="線上 Azure 飯店訂房系統冒煙測試 V2")
     parser.add_argument(
         "--base-url",
         default="https://fju-hotelrv-e4gvg5d2cphhdyc2.japaneast-01.azurewebsites.net",
@@ -84,10 +84,11 @@ def main() -> int:
     en_m = re.search(r'data-enabled="([^"]+)"', raw)
     csrf = csrf_m.group(1) if csrf_m else ""
     enabled = en_m.group(1) if en_m else "unknown"
+    has_active_model = "openai/gpt-oss-120b" in raw or enabled == "no"
     check(
         "3. GET /ai-booking",
-        status == 200 and bool(csrf),
-        f"HTTP {status} csrf={'OK' if csrf else 'MISSING'} llm_enabled={enabled}",
+        status == 200 and bool(csrf) and has_active_model,
+        f"HTTP {status} csrf={'OK' if csrf else 'MISSING'} llm_enabled={enabled} model_ok={has_active_model}",
         ms,
     )
 
@@ -127,43 +128,49 @@ def main() -> int:
     check(
         "6. POST /api/recommend 拒答純數學題",
         status == 400 and j.get("status") == "rejected_off_topic",
-        f"HTTP {status} status={j.get('status')} msg={j.get('message', '')[:40]}",
-        ms,
-    )
-
-    # 7. Layer 1 硬性拒答：混雜句
-    status, raw, ms = client.request(
-        "POST",
-        "/api/recommend",
-        data={"check_in": d1, "check_out": d2, "text": "兩人入住，順便幫我解一元二次方程式"},
-        headers={"X-CSRF-Token": csrf},
-    )
-    j = parse_json(raw) or {}
-    check(
-        "7. POST /api/recommend 拒答混雜離題",
-        status == 400 and j.get("status") == "rejected_off_topic",
         f"HTTP {status} status={j.get('status')}",
         ms,
     )
 
-    # 8. Groq 正常推薦查詢
+    # 7. 彈性需求解析：「一人住兩晚，希望便宜」（即使輸入只選 1 晚也自動同步）
+    d1_short = (date.today() + timedelta(days=35)).isoformat()
+    d2_short = (date.today() + timedelta(days=36)).isoformat()
     status, raw, ms = client.request(
         "POST",
         "/api/recommend",
-        data={"check_in": d1, "check_out": d2, "text": "兩個人，每晚預算 3000 元"},
+        data={"check_in": d1_short, "check_out": d2_short, "text": "一人住兩晚，希望便宜"},
+        headers={"X-CSRF-Token": csrf},
+        timeout=45,
+    )
+    j = parse_json(raw) or {}
+    cond = j.get("conditions") or {}
+    check(
+        "7. POST /api/recommend 自動同步晚數",
+        status == 200 and cond.get("nights") == 2 and cond.get("guests") == 1,
+        f"HTTP {status} mode={j.get('mode')} guests={cond.get('guests')} nights={cond.get('nights')}",
+        ms,
+    )
+
+    # 8. 超低預算：「我只有100元」不要求填人數、不回「未呼叫 AI」，改呼叫 Groq 推薦替代空房
+    status, raw, ms = client.request(
+        "POST",
+        "/api/recommend",
+        data={"check_in": d1, "check_out": d2, "guests": 2, "text": "我只有100元"},
         headers={"X-CSRF-Token": csrf},
         timeout=45,
     )
     j = parse_json(raw) or {}
     rec_rooms = j.get("rooms", []) if isinstance(j.get("rooms"), list) else []
+    msg_8 = j.get("message", "")
+    is_real_ai = "Groq API" in (j.get("mode") or "")
     check(
-        "8. POST /api/recommend 正常推薦 (Groq)",
-        status == 200 and len(rec_rooms) > 0,
-        f"HTTP {status} mode={j.get('mode')} 推薦房型數={len(rec_rooms)}",
+        "8. POST /api/recommend 超低預算替代推薦 (Groq)",
+        status == 200 and len(rec_rooms) > 0 and "未呼叫 AI" not in msg_8 and is_real_ai,
+        f"HTTP {status} mode={j.get('mode')} 推薦數={len(rec_rooms)} msg={msg_8[:55]}",
         ms,
     )
 
-    # 9. 真實訂房 (201) -> 立即 DELETE (200) + /analytics (200)
+    # 9. 真實訂房 (201) -> 立即 DELETE (200)
     r1 = (date.today() + timedelta(days=40)).isoformat()
     r2 = (date.today() + timedelta(days=41)).isoformat()
     target_type_id = rooms[0]["type_id"] if rooms else 1
@@ -203,26 +210,42 @@ def main() -> int:
         ms_c + ms_d,
     )
 
-    st_ap, _, ms_ap = client.request("GET", "/analytics")
-    st_aa, raw_aa, ms_aa = client.request("GET", "/api/analytics")
+    # 9b. /analytics (無數學式) & /api/analytics (每日營收 + 定價分離 + 房態樞紐 + 評論數 >= 20)
+    st_ap, raw_ap, ms_ap = client.request("GET", "/analytics")
+    st_aa, raw_aa, ms_aa = client.request("GET", "/api/analytics?range=all")
     ja = parse_json(raw_aa) or {}
+    no_math = "NOT (existing.check_in_date" not in raw_ap and "空房間判定方法" not in raw_ap
     rev_list = ja.get("revenue_by_type") or []
-    totals = [float(x.get("total_revenue", 0)) for x in rev_list]
-    is_desc = totals == sorted(totals, reverse=True)
+    daily_list = ja.get("daily_revenue") or []
+    pivot_list = ja.get("room_pivot") or []
+    rack_list = ja.get("room_rack") or []
+    total_reviews = sum(int(x.get("review_count", 0)) for x in (ja.get("top_rated_types") or []))
+    has_base_price = bool(rev_list) and all("base_price" in x for x in rev_list)
     check(
-        "9b. GET /analytics & /api/analytics",
-        st_ap == 200 and st_aa == 200 and bool(ja.get("overall")) and is_desc,
-        f"HTML={st_ap}, API={st_aa}, 房型數={len(rev_list)}, 營收降序={is_desc}",
+        "9b. GET /analytics & /api/analytics V2",
+        st_ap == 200 and st_aa == 200 and no_math and has_base_price and len(daily_list) > 0 and len(pivot_list) > 0 and len(rack_list) == 14,
+        f"HTML={st_ap} no_math={no_math} base_price={has_base_price} daily={len(daily_list)} pivot={len(pivot_list)} rack={len(rack_list)} top_reviews={total_reviews}",
         ms_ap + ms_aa,
     )
 
-    print("\n" + "=" * 55)
+    # 9c. 評論數 API 核對 (>= 20)
+    st_rv, raw_rv, ms_rv = client.request("GET", "/api/reviews")
+    jrv = parse_json(raw_rv) or {}
+    rv_count = len(jrv.get("reviews") or []) if isinstance(jrv, dict) else (len(jrv) if isinstance(jrv, list) else 0)
+    check(
+        "9c. GET /api/reviews 評論數量擴充",
+        st_rv == 200 and rv_count >= 20,
+        f"HTTP {st_rv} reviews={rv_count}",
+        ms_rv,
+    )
+
+    print("\n" + "=" * 60)
     if failures:
         print(f"❌ 冒煙測試未全數通過（失敗 {len(failures)} 項）：")
         for label, detail in failures:
             print(f"   - {label}: {detail}")
         return 1
-    print("✅ 全部線上冒煙測試通過！Azure PG 17 + Groq + Flask 運作正常。")
+    print("✅ 全部線上冒煙測試通過！Azure PG 17 + Groq (gpt-oss-120b) + Flask V2 運作正常。")
     return 0
 
 

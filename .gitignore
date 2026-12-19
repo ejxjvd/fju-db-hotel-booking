@@ -16,6 +16,7 @@ Desktop.ini
 .DS_Store
 
 # 本機憑證、密鑰及金鑰匯出檔
+*.PublishSettings
 *.key
 *.pem
 *.p12

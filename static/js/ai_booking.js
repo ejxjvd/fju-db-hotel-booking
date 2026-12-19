@@ -31,7 +31,16 @@ initDates(fields);
 
 for (const button of form.querySelectorAll(".examples button")) {
   button.onclick = () => {
-    fields.text.value = button.textContent.trim();
+    const sample = button.textContent.trim();
+    fields.text.value = sample;
+    if (sample.includes("兩晚") && fields.check_in.value) {
+      const end = new Date(fields.check_in.value + "T00:00:00Z");
+      end.setUTCDate(end.getUTCDate() + 2);
+      fields.check_out.value = end.toISOString().slice(0, 10);
+    }
+    if (sample.includes("一人")) fields.guests.value = 1;
+    else if (sample.includes("兩人") || sample.includes("兩個")) fields.guests.value = 2;
+    else if (sample.includes("四人") || sample.includes("四個")) fields.guests.value = 4;
     fields.text.focus();
   };
 }
@@ -71,6 +80,7 @@ form.addEventListener("submit", async event => {
   const input = {
     check_in: fields.check_in.value,
     check_out: fields.check_out.value,
+    guests: fields.guests.value,
     text: fields.text.value.trim()
   };
 
@@ -97,9 +107,15 @@ form.addEventListener("submit", async event => {
     mode.textContent = result.mode;
     notice.textContent = result.message;
     const c = result.conditions;
-    const summary = [input.check_in + " 至 " + input.check_out, c.nights + " 晚", c.guests + " 人"];
+    const resolvedCheckIn = c.check_in || input.check_in;
+    const resolvedCheckOut = c.check_out || input.check_out;
+    fields.check_in.value = resolvedCheckIn;
+    fields.check_out.value = resolvedCheckOut;
+    fields.guests.value = c.guests;
+    const summary = [resolvedCheckIn + " 至 " + resolvedCheckOut, c.nights + " 晚", c.guests + " 人"];
     if (c.nightly_budget !== null) summary.push("每晚上限 " + money(c.nightly_budget));
     if (c.total_budget !== null) summary.push("總預算 " + money(c.total_budget));
+    if (c.strict_budget_matched === false) summary.push("已推薦最接近替代房型");
     summary.push(...c.preferences);
     selection.textContent = summary.join(" · ");
 
@@ -121,7 +137,7 @@ form.addEventListener("submit", async event => {
 
       const directBtn = element("button", "直接在此訂房", "btn");
       directBtn.type = "button";
-      directBtn.onclick = () => openDirectBooking(room, input.check_in, input.check_out, c.guests);
+      directBtn.onclick = () => openDirectBooking(room, resolvedCheckIn, resolvedCheckOut, c.guests);
 
       info.append(
         row,

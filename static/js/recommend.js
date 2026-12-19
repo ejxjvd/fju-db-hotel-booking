@@ -43,12 +43,17 @@ form.addEventListener("submit", async event => {
     mode.textContent = result.mode;
     notice.textContent = result.message;
     const c = result.conditions;
-    const summary = [input.check_in + " 至 " + input.check_out, c.nights + " 晚", c.guests + " 人"];
+    const resolvedCheckIn = c.check_in || input.check_in;
+    const resolvedCheckOut = c.check_out || input.check_out;
+    fields.check_in.value = resolvedCheckIn;
+    fields.check_out.value = resolvedCheckOut;
+    const summary = [resolvedCheckIn + " 至 " + resolvedCheckOut, c.nights + " 晚", c.guests + " 人"];
     if (c.nightly_budget !== null) summary.push("每晚上限 " + money(c.nightly_budget));
     if (c.total_budget !== null) summary.push("總預算 " + money(c.total_budget));
+    if (c.strict_budget_matched === false) summary.push("已推薦最接近替代房型");
     summary.push(...c.preferences);
     selection.textContent = summary.join(" · ");
-    const params = new URLSearchParams({check_in: input.check_in, check_out: input.check_out, guests: c.guests});
+    const params = new URLSearchParams({check_in: resolvedCheckIn, check_out: resolvedCheckOut, guests: c.guests});
     for (const room of result.rooms) {
       const card = roomCard(room, params);
       const rating = room.review_count ? "★ " + room.average_rating.toFixed(1) + " ／ 5 · " + room.review_count + " 則評價" : "尚無評價";

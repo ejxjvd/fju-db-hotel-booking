@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>營收報表與空房判定｜飯店訂房系統</title>
+  <title>營運營收與即時房態｜飯店訂房系統</title>
   <link rel="stylesheet" href="/static/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/style.css">
   <script defer src="/static/js/room-ui.js"></script>
@@ -12,43 +12,135 @@
 <body>
   {% include "nav.html" %}
   <main class="wrap analytics-page">
-    <p class="eyebrow">ANALYTICS &amp; AVAILABILITY</p>
-    <h1>營收報表與空房間判定方法</h1>
-    <p class="intro-muted">即時查詢 PostgreSQL 聚合統計（<code>COUNT</code>、<code>SUM</code>、<code>AVG</code>、<code>MAX</code>、<code>MIN</code>、<code>GROUP BY</code>、<code>HAVING</code>）與半開區間空房判定結果。</p>
+    <p class="eyebrow">REVENUE &amp; ROOM OPERATIONS</p>
+    <h1>營運營收與即時房態儀表板</h1>
+    <p class="intro-muted">即時彙整各房型定價與期間營收、每日入住趨勢，並提供分樓層視覺化房態總覽。</p>
+
+    <section class="panel filter-toolbar mt-4" aria-label="統計日期區間篩選">
+      <form id="range-form" class="range-form">
+        <label>統計開始日期<input name="start_date" type="date" required></label>
+        <label>統計結束日期<input name="end_date" type="date" required></label>
+        <button class="btn" type="submit">套用區間</button>
+      </form>
+      <div class="preset-group" role="group" aria-label="快速切換期間">
+        <button type="button" class="preset-btn" data-preset="7">近 7 天</button>
+        <button type="button" class="preset-btn active" data-preset="30">近 30 天</button>
+        <button type="button" class="preset-btn" data-preset="60">近 60 天</button>
+        <button type="button" class="preset-btn" data-preset="all">全部期間</button>
+      </div>
+      <p id="filter-status" class="muted-note mb-0 mt-2"></p>
+    </section>
 
     <section class="kpi-grid" id="kpi-grid" aria-label="整體營收指標">
-      <div class="panel kpi"><small>有效訂單數 (COUNT)</small><strong id="kpi-orders">—</strong></div>
-      <div class="panel kpi"><small>累計總營收 (SUM)</small><strong id="kpi-revenue">—</strong></div>
-      <div class="panel kpi"><small>平均訂單金額 (AVG)</small><strong id="kpi-avg">—</strong></div>
-      <div class="panel kpi"><small>最高／最低金額 (MAX/MIN)</small><strong id="kpi-minmax">—</strong></div>
+      <div class="panel kpi"><small>期間有效訂單數</small><strong id="kpi-orders">—</strong><span id="kpi-nights" class="kpi-sub">—</span></div>
+      <div class="panel kpi"><small>期間訂單總營收</small><strong id="kpi-revenue">—</strong><span class="kpi-sub">依入住日落於區間統計</span></div>
+      <div class="panel kpi"><small>平均訂單金額</small><strong id="kpi-avg">—</strong><span id="kpi-minmax" class="kpi-sub">—</span></div>
+      <div class="panel kpi"><small>期間已實收金額</small><strong id="kpi-paid">—</strong><span class="kpi-sub">含預付確認與已結清</span></div>
     </section>
 
     <section class="panel mt-4">
-      <h2>房型營收分析（GROUP BY + HAVING COUNT &gt;= 1）</h2>
-      <p class="muted-note">對應檢視表 <code>v_room_type_revenue</code>，僅統計非 <code>Cancelled</code> 有效訂單。</p>
+      <div class="section-head">
+        <div>
+          <h2>每日營收與入住房數統計</h2>
+          <p class="muted-note mb-0">依每晚實際住宿金額攤提統計，可於上方調整統計起訖日期。</p>
+        </div>
+        <span id="daily-total-badge" class="summary-badge">—</span>
+      </div>
+      <div id="daily-chart" class="daily-chart mt-3" role="img" aria-label="每日營收長條圖"></div>
+      <details class="daily-details mt-3">
+        <summary>展開每日統計明細表</summary>
+        <div class="table-responsive mt-2">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>當日入住間數</th>
+                <th>當日新入住訂單</th>
+                <th>當日攤提營收</th>
+              </tr>
+            </thead>
+            <tbody id="daily-body">
+              <tr><td colspan="4">載入中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel mt-4">
+      <h2>房型定價與營收對照分析</h2>
+      <p class="muted-note">明確區分各房型「每晚定價（牌價）」與所選期間之實際「營收統計」。</p>
       <div class="table-responsive">
-        <table class="data-table">
+        <table class="data-table grouped-table">
           <thead>
+            <tr class="group-header-row">
+              <th colspan="3" class="th-group-price">房型定價資訊</th>
+              <th colspan="5" class="th-group-rev">期間營收統計</th>
+            </tr>
             <tr>
               <th>房型名稱</th>
-              <th>預訂次數</th>
-              <th>總營收</th>
-              <th>平均金額</th>
-              <th>最高金額</th>
-              <th>最低金額</th>
+              <th>容納人數</th>
+              <th class="col-divider-right">每晚定價（牌價）</th>
+              <th>訂單數</th>
+              <th>總晚數</th>
+              <th>期間總營收</th>
+              <th>平均單筆</th>
               <th>實收金額</th>
             </tr>
           </thead>
           <tbody id="revenue-body">
-            <tr><td colspan="7">載入中…</td></tr>
+            <tr><td colspan="8">載入中…</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
+    <section class="panel mt-4">
+      <div class="section-head">
+        <div>
+          <h2>房況樞紐總覽與分樓層房態圖</h2>
+          <p class="muted-note mb-0">切換檢視日期即可即時對照各樓層與房型於當日之空房、已預訂、清潔與維修狀態。</p>
+        </div>
+        <label class="target-date-picker">房態檢視日期
+          <input id="target-date" type="date" required>
+        </label>
+      </div>
+
+      <div class="rack-legend mt-3" aria-label="房態顏色圖例">
+        <span class="legend-item st-available"><i></i>空房可訂</span>
+        <span class="legend-item st-occupied"><i></i>已預訂／入住中</span>
+        <span class="legend-item st-cleaning"><i></i>清潔中</span>
+        <span class="legend-item st-maintenance"><i></i>維修中</span>
+      </div>
+
+      <div class="table-responsive mt-3">
+        <table class="data-table pivot-table">
+          <thead>
+            <tr>
+              <th>樓層</th>
+              <th>房型名稱</th>
+              <th>總房數</th>
+              <th class="th-st-available">可訂</th>
+              <th class="th-st-occupied">已預訂</th>
+              <th class="th-st-cleaning">清潔中</th>
+              <th class="th-st-maintenance">維修中</th>
+              <th>房態比例分布</th>
+            </tr>
+          </thead>
+          <tbody id="pivot-body">
+            <tr><td colspan="8">載入中…</td></tr>
+          </tbody>
+          <tfoot id="pivot-foot"></tfoot>
+        </table>
+      </div>
+
+      <div id="room-rack" class="room-rack mt-4" aria-label="分樓層實體房態圖"></div>
+    </section>
+
     <div class="analytics-two-col mt-4">
       <section class="panel">
-        <h2>高評價房型排行（HAVING AVG(rating) &gt;= 4.0）</h2>
+        <h2>高評價房型排行</h2>
+        <p class="muted-note">依據全館真實旅客退房評價彙總平均星等。</p>
         <div class="table-responsive">
           <table class="data-table">
             <thead><tr><th>房型名稱</th><th>評價數</th><th>平均星等</th></tr></thead>
@@ -58,32 +150,18 @@
       </section>
 
       <section class="panel">
-        <h2>房況狀態總覽（v_available_rooms_summary）</h2>
-        <div class="table-responsive">
-          <table class="data-table">
-            <thead><tr><th>房型名稱</th><th>總房數</th><th>可訂狀態</th><th>清潔中</th><th>維修中</th></tr></thead>
-            <tbody id="inventory-body"><tr><td colspan="5">載入中…</td></tr></tbody>
-          </table>
-        </div>
+        <h2>即時空房查詢</h2>
+        <p class="muted-note">輸入入住與退房日期，即時查詢可訂房型與預估金額。</p>
+        <form id="avail-tester" class="compact-avail-form mt-2">
+          <label>入住日期<input name="check_in" type="date" required></label>
+          <label>退房日期<input name="check_out" type="date" required></label>
+          <label>入住人數<input name="guests" type="number" min="1" max="10" value="2" required></label>
+          <button class="btn" type="submit">查詢空房</button>
+        </form>
+        <p id="avail-notice" class="mt-3 mb-2 muted-note"></p>
+        <div id="avail-results" class="avail-chip-grid"></div>
       </section>
     </div>
-
-    <section class="panel mt-4">
-      <h2>空房間判定方法（半開區間 + 排他鎖）</h2>
-      <div class="method-box">
-        <p><strong>數學定義：</strong>以半開區間 <code>[check_in, check_out)</code> 表示住宿期間；兩筆有效訂單不重疊的充要條件為：</p>
-        <p class="formula"><code>NOT (existing.check_in_date &lt; new_check_out AND existing.check_out_date &gt; new_check_in)</code></p>
-        <p class="mb-0">系統先過濾 <code>current_status = 'Available'</code> 與 <code>capacity &gt;= guests</code>，再透過資料庫函式 <code>fn_get_available_rooms</code> 與複合部分索引 <code>idx_reservations_room_dates</code> 查詢空房；實際訂房交易加上 <code>SELECT ... FOR UPDATE OF r</code> 與 <code>trg_reservations_no_overlap</code> 觸發器，確保零超賣。</p>
-      </div>
-      <form id="avail-tester" class="inline-tester mt-3">
-        <label>入住日期<input name="check_in" type="date" required></label>
-        <label>退房日期<input name="check_out" type="date" required></label>
-        <label>入住人數<input name="guests" type="number" min="1" value="2" required></label>
-        <button class="btn" type="submit">即時試算空房</button>
-      </form>
-      <p id="avail-notice" class="mt-3 mb-2 muted-note"></p>
-      <div id="avail-results" class="avail-chip-grid"></div>
-    </section>
   </main>
   <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
     <span>飯店訂房系統 V2.0　·　Azure PostgreSQL + App Service</span>

@@ -24,8 +24,9 @@
     <form id="ai-recommend" method="post" data-csrf="{{ csrf }}" data-enabled="{{ 'yes' if enabled else 'no' }}">
       <label>入住日期<input name="check_in" type="date" required></label>
       <label>退房日期<input name="check_out" type="date" required></label>
+      <label>入住人數（選填）<input name="guests" type="number" min="1" max="10" value="2"></label>
       <label class="request">住宿需求（僅限訂房相關）
-        <textarea name="text" rows="3" required maxlength="300" placeholder="例如：兩個人入住，每晚預算 3000 元，希望評價好一點。"></textarea>
+        <textarea name="text" rows="3" required maxlength="300" placeholder="例如：兩個人入住，每晚預算 3000 元，或直接輸入「我只有 100 元」、「想要有浴缸」。"></textarea>
       </label>
       <div class="examples">
         <button type="button" data-sample="booking">兩個人，每晚預算 3000 元</button>
