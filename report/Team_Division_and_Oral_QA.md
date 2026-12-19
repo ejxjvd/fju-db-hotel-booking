@@ -1,51 +1,54 @@
-# 組員工作分配與口試必考 6 題準備稿
+# 組員工作分配與口試必考 12 題準備稿（V3.0 Option A）
 
-## 一、組員工作分配表（請填入實際姓名與學號）
+## 一、組員工作分配表
 
 | 組員 | 學號 | 負責模組 | 具體交付成果 | 人工完成／審核部分 |
 |---|---|---|---|---|
-| 組員 A（組長） | `請填寫` | 雲端部署與架構整合 | Azure PostgreSQL 17、App Service、GitHub Actions CI/CD、GitHub Pages | 雲端權限設定、SSL 安全驗證、環境變數保管、最終合併測試 |
-| 組員 B | `請填寫` | 資料庫設計與進階 SQL | 6 表 ER 圖、1NF→3NF 正規化、`schema.sql`、`advanced.sql`、`queries_demo.sql` | 決定半開區間防超賣規則、設計部分索引／View／Trigger、執行 `EXPLAIN ANALYZE` |
-| 組員 C | `請填寫` | 後端 API 與交易安全 | Flask 路由、訂房鎖房（`FOR UPDATE`）、模擬付款、`DELETE` API、`/analytics` | 驗證競爭條件不超賣、CSRF 與 Session 授權、房客 Email 去重邏輯 |
-| 組員 D | `請填寫` | AI 推薦介面與文件簡報 | `/ai-booking` 直接訂房頁、Groq API 串接、雙層防離題、報告／簡報／Demo 錄影 | 設計「解釋一元二次方程式」等離題攔截測試、撰寫 AI Usage Report 與口試 QA |
+| 林庭聖（組長） | `412261755` | 架構整合與雲端部署 | Option A 務實六角架構、Azure PostgreSQL 17、App Service、報告 V3 & 簡報 V4、Live Demo | 雲端權限設定、SSL 安全驗證、環境變數保管、回退標籤與最終驗收 |
+| 資料庫設計成員 | `請填寫` | 資料庫設計與正規化 | 7 強實體 E-R 圖、8 表 Schema 圖、1NF→BCNF / Heath 證明、`schema.sql`、`seed.sql`（146 筆）、`advanced.sql` | 逐頁核對 Silberschatz ch2/ch7 圖例、移除假 `payments` 與寫死 `current_status` |
+| 後端併發與資安成員 | `請填寫` | 交易安全與紅隊加固 | 雙跨表父鎖觸發器、`_lock_preferred_room` 防改價、`_upsert_guest_safe` 409、Default-Deny CSRF、限流器 | 實測併發防死鎖（23P01）、跨午夜 `Asia/Taipei` 時區、紅隊 7 P0 + 5 P1 修復 |
+| AI 與測試成員 | `請填寫` | AI ACL 與自動化驗證 | `GroqConciergeAdapter`、三層防離題與數字驗證器、GoF Strategy 評價、18+2+11 測試與冒煙腳本 | 驗證高透光/窗戶語意推薦、混合注入 0-Token 攔截、AI 使用透明報告 |
 
 ---
 
-## 二、教師特別要求：口試必考 6 題標準回答
+## 二、教授口試高頻防禦問答（12 題標準回答）
 
-### Q1：ER Diagram 為何如此設計？
-- 我們將上一屆學長只有 4 張表的設計擴充為 **6 張核心表**：`room_types`、`rooms`、`guests`、`reservations`、`payments`、`reviews`。
-- 拆分 `room_types` 與 `rooms`（1:N）避免每間房重複儲存價格與容量；獨立 `guests` 表並設 `email UNIQUE` 避免重訂重複儲存個資。
-- 新增 `payments`（1:N，支援待付／重試／稽核紀錄）與 `reviews`（1:0..1，以 `reservation_id UNIQUE` 保證每筆完成住宿的訂單最多一則評價）。
-- `reservations.total_price` 採**價格快照（Snapshot）**設計，即使未來 `room_types.base_price` 調整，歷史訂單成交金額仍不會被篡改。
+### Q1：E-R 圖為何沒有 `rooms.type_id` 與 `reservations.guest_id`？
+- 依 **Silberschatz 6th Ed. Ch. 7.4**（Removing Redundant Attributes），強實體集不可重複擺放已由關係菱形表達之外鍵屬性；因此概念層僅呈現 **43 個非冗餘屬性**。這 7 個 FK 屬性會在邏輯層 Schema Diagram（Ch. 7.6 轉換）時才還原繪製（50 − 7 = 43）。
 
-### Q2：資料表如何正規化？（1NF → 2NF → 3NF）
-- **1NF**：所有欄位皆為原子值（不可再分的純量型別），不存逗號分隔的房號或評論陣列；每表皆有自動識別主鍵 `GENERATED ALWAYS AS IDENTITY`。
-- **2NF**：所有資料表均採用單一欄位代理主鍵（無複合主鍵），因此不存在非鍵屬性對主鍵之「部分相依」。
-- **3NF**：消除了「遞移相依」——原本若將房型名稱、容納人數、基準房價塞進 `rooms`，會造成 `room_id → type_id → {type_name, base_price, capacity}` 的遞移相依；拆成 `room_types` 與 `rooms` 後即消除更新異常。同理將房客姓名電話獨立為 `guests`，將付款明細與評價獨立為 `payments`、`reviews`。
-- *受控反正規化說明*：`reservations.total_price` 雖可由晚數×房價推導，但為歷史交易稽核之「價格快照」，屬商業系統必備的故意冗餘，而非正規化錯誤。
+### Q2：E-R 圖上的 `0..*` 與 `1..1` 為何標在該側？
+- 嚴格遵循 **`ch7.pdf` p.7.27**（Alternative Notation for Cardinality Limits）：`l..h` 標註於「**參與該關係的實體端**」（如 `instructor 0..* — advisor — 1..1 student`），與 UML 相反。下限 `1` 對應雙線（Total Participation），上限 `1` 對應箭頭（To-One）。
 
-### Q3：SQL JOIN 如何運作？
-- **INNER JOIN**：如 `reservations JOIN rooms USING (room_id) JOIN room_types USING (type_id)`，用於取得每筆有效訂單對應的房號與房型規格，只回傳兩表皆匹配成功的資料列。
-- **LEFT JOIN**：如 `room_types LEFT JOIN rooms LEFT JOIN reservations LEFT JOIN reviews`，用於評價統計與營收總覽，確保「尚未有訂單或評價」的房型仍會保留在結果中（並使用 `COUNT(v.review_id)` 而非 `COUNT(*)`，避免無評價被誤算成 1 則）。
-- **避免扇出放大（Fan-out）**：在 `recommendations.py` 與 `v_room_type_revenue` 中，我們先用 CTE（`WITH scores AS (...)`、`WITH paid_totals AS (...)`）將評價與付款各自按房型／訂單聚合後再 `LEFT JOIN`，避免多筆評價或多筆付款讓可訂房數與營收重複加總。
+### Q3：為什麼不另建 `available_rooms` 資料表？
+- 「空房間」並非靜態實體，而是對任意查詢半開區間 `[check_in, check_out)` 由 `rooms` 扣除重疊之 `reservations` 與 `room_schedules` 即時運算的**衍生狀態（Derived State）**。強行建表會造成更新異常與無限未來日期膨脹，違背 3NF。
 
-### Q4：Index 為何建立？
-- 我們在 `database/advanced.sql` 建立了 4 個針對性索引，最重要的核心索引是**複合部分索引（Partial Composite Index）**：
+### Q4：移除 `payments` 後如何仍符合課程「≥ 6 張表」規定？
+- V3.0 採誠實工程原則移除假金流 `payments`，改行台灣旅宿常見「現場付款預約制（Pay-at-Hotel）」，並新增具備真實價值的 `amenities`（12）、`room_type_amenities`（32）與 `room_schedules`（6），升為 **7 強實體集 / 8 張正規化關聯表 / 50 欄位**，且每張表皆有真實業務功能。
+
+### Q5：`amenities` 為什麼不直接用 PostgreSQL `TEXT[]` 陣列？
+- 陣列欄位違反 1NF 原子性，無法建立標準 FK 參照完整性與跨房型設施分類統計。採獨立橋接表 `room_type_amenities(type_id, amenity_id)`（複合主鍵 + 2 條 FK）完全符合課本 Ch. 7.6.2 多對多轉換規則。
+
+### Q6：`reservations.total_price` 是否違反 3NF？
+- **否！** `total_price` 係記錄「下單當下成交總價」的**時態價格快照（Temporal Price Snapshot）**。未來 `room_types.base_price` 調漲時，歷史訂單金額絕不可隨之變動，因此不構成遞移相依。
+
+### Q7：同時新增訂房與維修排程，如何防跨表死鎖（`40P01`）與幻寫？
+- `trg_reservations_no_overlap` 與 `trg_room_schedules_no_overlap` 兩個觸發器第一行皆統一執行：
   ```sql
-  CREATE INDEX idx_reservations_room_dates
-      ON public.reservations (room_id, check_in_date, check_out_date)
-      WHERE status <> 'Cancelled';
+  PERFORM 1 FROM public.rooms WHERE room_id = NEW.room_id FOR UPDATE;
   ```
-- **建立原因**：每次執行空房間判定（`NOT EXISTS`）與防超賣觸發器檢查時，都要依 `room_id` 過濾非 `Cancelled` 訂單並比對日期區間重疊。加上 `WHERE status <> 'Cancelled'` 可排除歷史取消紀錄、縮小索引體積並降低寫入成本；另外建立 `idx_reservations_guest_id`、`idx_payments_reservation_id`、`idx_rooms_type_status` 加速外鍵關聯 `JOIN` 與房況篩選。
-- 在 53 筆小量種子下 PostgreSQL 查詢最佳化器可能仍選 Seq Scan（因整表讀進一頁記憶體更快）；在報告 Chapter 5 中我們也說明了搭配 `SET enable_seqscan = off;` 與大量訂單資料下透過 `EXPLAIN (ANALYZE, BUFFERS)` 驗證索引命中差異的方法。
+- 統一鎖序（Lock Ordering Protocol）強制序列化寫入；後取得鎖者進入 `IF EXISTS` 時看到已提交快照，立即拋出標準 SQLSTATE `23P01`（`exclusion_violation`）。
 
-### Q5：AI 在專題中扮演何種角色？
-- 系統採用「**AI 輔助排序與推薦，資料庫掌控所有事實**」的架構，提供獨立的 `/ai-booking` 直接訂房介面（串接 **Groq API 免費高速推論**，並相容 GitHub Models / Gemini / OpenAI）。
-- **資料真實性保護**：AI 不得自由編造房價、空房數或 SQL；所有候選房型皆先由 PostgreSQL 篩選，AI 只能從資料庫提供的候選 `type_id` 與允許的推薦理由代碼中選擇，並於收到回應後二次查詢資料庫核對未異動才顯示。
-- **雙層硬性防離題（Hard Guardrail）**：為防止使用者把訂房平台當成通用聊天機器人，我們在 Layer 1（後端規則 Gatekeeper，呼叫 LLM 前直接攔截）與 Layer 2（System Prompt + JSON Schema 驗證 `is_relevant == true`）雙層攔截所有非訂房問題（如「解釋一元二次方程式」），直接回傳 HTTP 400 拒絕訊息。
+### Q8：應用層已經 `FOR UPDATE` 鎖房了，為何還要補執行第二次 `NOT EXISTS`？
+- PostgreSQL 預設 `READ COMMITTED` 的 `EvalPlanQual` 機制在等待鎖釋放後，**只會重評主表條件**，不會自動重評 `NOT EXISTS` 子查詢內其他交易剛提交的新訂單；因此取得鎖後必須再執行一次 `DOUBLE_NO_OVERLAP` 防止幻讀。
 
-### Q6：哪些工作由團隊完成而非 AI 完成？
-- **需求與規定稽核**：組員人工比對 `syllabus_Database_v2(7).pdf` 與學長舊簡報，識別出缺漏項目（`ALTER TABLE`/`INDEX`/`VIEW`/`Trigger`/`HAVING`/`DELETE`、禁用 `ngrok`、需獨立 AI 直接訂房介面）。
-- **雲端基礎設施與安全設定**：組員親自申請並啟用 Azure for Students 與 GitHub Student Developer Pack，手動建立 `fju-hotelrv` PostgreSQL 17（`Standard_B1ms` 免費額度）與 App Service（`F1` 免費層），並自行保管資料庫密碼、Session 金鑰與 Groq API Key（絕不寫入程式碼庫）。
-- **設計決策與測試驗收**：決定採用半開區間 `[check_in, check_out)` 定義空房間、決定 `DELETE` 僅允許刪除未付款訂單、設計雙層離題攔截測試案例（如「解釋一元二次方程式」）、並於本機與 Azure 實機執行驗證與錄製 Demo 影片。
+### Q9：如何證明 AI 推薦不是寫死關鍵字或假 AI？
+- Azure 線上冒煙測試實測「請問有沒有高透光房型」（2,155 ms）與「請問有沒有房間窗戶」（1,391 ms）均實際呼叫 Groq API（`openai/gpt-oss-120b`），且我們將 `room_types` 詳細規格與 `amenities` 結構化注入模型，產生差異化的真實推薦與自然語意理由。
+
+### Q10：攻擊者竄改 POST 參數把 601 套房改成 NT$ 1,800 會怎樣？
+- `PostgresReservationRepo._lock_preferred_room` 強制執行 `WHERE r.room_id = %s AND r.type_id = %s AND r.is_active = TRUE`；實機冒煙測試已驗證立即回傳 **HTTP 400** 拒絕。
+
+### Q11：為何不用手機末 4 碼查單或評價？
+- 末 4 碼僅 10,000 種組合，極易遭自動化腳本窮舉竊取房客個資。系統強制驗證**完整正規化手機（7–15 碼）**，搭配 Per-IP 滑動視窗限流（10 次 / 300 秒）與 GoF Strategy 三模式驗證（支援一人多筆挑選）。
+
+### Q12：為什麼保留原生 psycopg SQL 而不換成 SQLAlchemy ORM？
+- 本專題屬資料庫系統核心課程，依 Vaughn Vernon《IDDD》Ch. 12 `Persistence-Oriented Repository` 刻意保留透明可稽核的參數化 SQL，讓老師可直接檢驗 `FOR UPDATE`、`LATERAL JOIN`、`HAVING`、Expression Index 與 Partial Index。

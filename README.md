@@ -1,38 +1,49 @@
-# 飯店訂房系統 V2.0（Hotel Booking System — Azure + Groq AI）
+# 飯店訂房系統 V3.0（Option A — Pragmatic Hexagonal Lite DDD + Azure + Groq AI）
 
 輔仁大學資訊工程學系「資料庫系統概論」期末專題（獨立升級版專案 `fju-db-hotel-booking`；原 `HotelBooking_V1.0-RC.zip` 與學長舊簡報完整保留未動）。
 
-## 核心特色
+- **Live Demo (Azure)**：https://fju-hotelrv-e4gvg5d2cphhdyc2.japaneast-01.azurewebsites.net
+- **Demo 測試帳號**：手機 `0900-000-001` ／ Email `hb4-01@example.invalid`（含 1 筆已評完成 `201`、1 筆待評完成 `203`、1 筆未來可取消 `401`）
 
-1. **Azure + GitHub 合規雲端部署（零本機穿透通道）**
-   - 資料庫：Azure Database for PostgreSQL Flexible Server 17（`fju-hotelrv.postgres.database.azure.com`，Japan East，學生免費額度 `Standard_B1ms` + `SSL require`）。
-   - 網站：Azure App Service Linux Python 3.12（`https://fju-hotelrv-e4gvg5d2cphhdyc2.japaneast-01.azurewebsites.net`，Demo 期間升級 `B1` 啟用「一律開啟」常駐啟動，Gunicorn `1w × 4t` + `ProxyFix`）。
-   - CI/CD 與計畫官網：GitHub Actions（`.github/workflows/azure-deploy.yml`）＋ GitHub Pages（`docs/site/index.html`）。
-2. **課本標準雙圖與完整 SQL 進階物件**
-   - 嚴格依 **Silberschatz, Korth & Sudarshan 6th Ed.** 繪製雙圖：
-     - **E-R Diagram**（Ch. 7，31 個非冗餘屬性、5 個菱形關係集、箭頭與完全參與雙線，依 Ch. 7.4 移除冗餘屬性）：`report/assets/fig1_er_diagram.png` & `report/ER_Diagram.drawio`
-     - **Relational Schema Diagram**（Ch. 2 Fig. 2.8，完整 36 欄＋5 條零交叉 FK→PK 正交箭頭）：`report/assets/fig2_schema_diagram.png` & `report/Schema_Diagram.drawio`
-   - `database/advanced.sql`（冪等、相容 PG 16 / 17 / 18）：`ALTER TABLE`（`guest_count`、`updated_at`、5 個 CHECK 含 4 值域與 `guest_count > 0`、`idx_guests_email_lower_unique`）、4 組索引（含部分複合索引 `idx_reservations_room_dates`）、2 張 View、空房間函式 `fn_get_available_rooms`、無競態逾期取消程序 `sp_cancel_expired_reservations`、2 個 Trigger（先鎖 `rooms` 父列防 MVCC 競態）。
-   - 完整支援安全刪除 **`DELETE /api/reservations/<id>`**（Session + CSRF + 拒絕刪除 `Confirmed / Completed / Paid` 訂單）。
-3. **方案 B（移除假線上付款）＋ 獨立 `/ai-booking` 三層防離題**
-   - 依嚴謹 Demo 原則移除前端假模擬付款與 `/payment`、`POST /api/payments` 路由（均回 `404`）；保留 `payments` 表作為帳務紀錄與營收報表來源。
-   - 預設串接 **Groq API**（`https://api.groq.com/openai/v1`，模型 `openai/gpt-oss-120b`；已自動對應舊 `llama-3.3-70b-versatile`），相容 GitHub Models / Gemini / OpenAI；Layer 1 0 Token 攔截「解釋一元二次方程式」且原始中文絕不送入 LLM，Layer 2 JSON Mode + Pydantic `strict=True`，Layer 3 DB 二次重查。
-4. **交付文件（`report/`）**
-   - 簡報（22 頁含獨立 ER 與 Schema 頁與講者備忘稿）：`report/HotelBooking_Presentation_V3.pptx` & `.pdf`
-   - 書面報告（7 章 7 圖 6 表，IEEE 雙欄 PDF）：`report/HotelBooking_Final_Report_V2.docx` & `.pdf`
-   - 口試準備稿：`report/Team_Division_and_Oral_QA.md`
+## 核心特色（V3.0 Option A）
 
-## 快速指令
+1. **7 強實體集 / 8 張 3NF/BCNF 正規化關聯表 / 50 欄位 / 146 筆種子資料**
+   - 主動移除無真實金流之 `payments` 表，改採「**現場付款預約制（Pay-at-Hotel）**」。
+   - 新增設施字典 `amenities`、M:N 橋接表 `room_type_amenities`（雙欄複合主鍵）與日期區間排程 `room_schedules`（取代寫死之 `rooms.current_status`）。
+   - 嚴格遵循 **Silberschatz, Korth & Sudarshan 6th Ed.** 繪製雙圖：
+     - **E-R Diagram**（`ch7.pdf` p.7.16, 7.22–7.27, 7.34：7 強實體集、6 關係集、43 非冗餘屬性、`l..h` 標於參與實體端）：`report/assets/fig1_er_diagram_v3.png` & `report/ER_Diagram_V3.drawio`
+     - **Relational Schema Diagram**（`ch2.pdf` p.2.8：8 關聯表、50 欄位、7 條零交叉 FK→PK 正交箭頭）：`report/assets/fig2_schema_diagram_v3.png` & `report/Schema_Diagram_V3.drawio`
+2. **務實六角架構 DDD（參考《Implementing Domain-Driven Design》）與 GoF 設計模式**
+   - `domain/`（零外部依賴）：不可變 Value Objects（`StayPeriod` / `PhoneNumber` / `EmailAddress` / `Money` / `RoomFloor`）、`ReservationPolicy` 嚴格 AND 取消規則、GoF `ReviewVerificationStrategy` 三模式評價、`HotelDomainGuardrailSpec` 與 Layer 3 數字驗證器。
+   - `application/`：Use Case 編排、CQRS 唯讀房態查詢與本地語意降級加權。
+   - `infrastructure/`：`PostgresRoomCatalogRepo` / `PostgresReservationRepo`（原生參數化 psycopg SQL、advisory lock + 409 防接管、`AND r.type_id = %s` 防改價）、`GroqConciergeAdapter` ACL 防腐層。
+   - `presentation/`：全域 Default-Deny CSRF、安全標頭（`no-store` / `DENY` / `nosniff`）與 `SlidingWindowRateLimiter`。
+3. **雙跨表父鎖防死鎖觸發器（`database/advanced.sql`）**
+   - `trg_reservations_no_overlap` 與 `trg_room_schedules_no_overlap` 統一先鎖 `public.rooms(room_id) FOR UPDATE`，消除併發幻寫與 `40P01` 死鎖，衝突拋出標準 SQLSTATE `23P01`。
+   - `fn_get_available_rooms()` 雙重 `NOT EXISTS` 整合有效訂單與清潔/維修排程，並命中複合部分索引 `idx_reservations_room_dates` 與 `idx_room_schedules_room_dates`。
+4. **完整解決 11 項實機缺陷 & 紅隊 7 P0 + 5 P1 資安加固**
+   - `/rooms` 與 `/rooms/<id>` 豐富房型詳情內頁（窗景、採光、坪數、床型、設施與評論，同步餵入 AI）。
+   - `/availability` 旅客版零營收即時房態儀表板（`/analytics` → 302、`/api/analytics` → 410），全館合計與每房卡皆可一鍵「立即下訂此房」。
+   - `/booking` 預選顯示樓層與房號（如 `4F · 401 號房`）與同房型切換下拉選單。
+   - `/my-bookings` 自助查單與入住日前取消釋放房間。
+   - `/reviews` 三模式評價（手機+Email 挑選多筆 / 訂房編號+完整手機 / 舊版 32 碼 HMAC 評價碼）。
+   - `/ai-booking` 串接 Groq API（`openai/gpt-oss-120b`，`max_completion_tokens=1500`，自動備援 `llama-3.1-8b-instant`），`<guest_query>` 定界隔離與 0-Token 硬性攔截離題與混合注入。
+5. **最新交付文件（`report/`）**
+   - **技術報告 V3（13 頁 IEEE 雙欄，含完整 SQL / Python 逐行導讀）**：`report/HotelBooking_Final_Report_V3.pdf` & `.docx`
+   - **詳細簡報 V4（28 頁，含 9 頁真實程式碼剖析與講者備忘稿）**：`report/HotelBooking_Presentation_V4.pdf` & `.pptx`
+   - **口試準備與分工稿**：`report/Team_Division_and_Oral_QA.md`
+
+## 快速驗證指令
 
 ```powershell
-# 初始化 Azure PostgreSQL 17（互動式輸入密碼，不存檔）
-.\.venv\Scripts\python.exe scripts\init_azure_db.py
+# 執行離線紅綠單元測試（18 passed, 2 skipped）
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -p "test_*.py" -v
 
-# 執行 24 項離線單元測試
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+# 對 Azure 正式站執行 9 組 11 項線上冒煙測試
+.\.venv\Scripts\python.exe scripts\smoke_test_live.py
 
-# 對已部署 Azure 網址執行線上冒煙測試
-python scripts\smoke_test_live.py
+# 重建 V3 課本標準雙圖
+.\.venv\Scripts\python.exe "C:\Users\qaref\.gemini\antigravity\brain\fc3c848b-4156-4b11-8d58-7aed7ce0561a\scratch\build_textbook_diagrams_v3.py"
 ```
 
-詳細部署與環境變數說明請見 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)；資料庫設計細節見 [docs/DATABASE.md](docs/DATABASE.md)。
+> 回退保護標籤：`v2.0-pre-v3-stable`（commit `50d9217`）。本專案依指示僅做本機 commit 與 Azure 部署，未推送至 GitHub。
