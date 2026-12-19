@@ -30,7 +30,7 @@
    - `/ai-booking` 串接 Groq API（`openai/gpt-oss-120b`，`max_completion_tokens=1500`，自動備援 `llama-3.1-8b-instant`），`<guest_query>` 定界隔離與 0-Token 硬性攔截離題與混合注入。
 5. **最新交付文件（`report/` — 第 15 組正式版，零雜物、含 QR Code）**
    - **期末書面報告（嚴格依期中報告範本，11 頁）**：`report/資料庫專題_期末報告_V4.docx` & `.pdf`
-   - **15 分鐘精煉簡報（12 頁，純淨無字框 ER/Schema＋獨立可編輯圖例/附註＋作弊模式備忘稿）**：`report/HotelBooking_Presentation_V5_15min.pptx` & `.pdf`
+   - **15 分鐘精煉簡報（12 頁，標楷體 + Times New Roman，純淨無字框 ER/Schema＋獨立可編輯圖例/附註＋作弊模式備忘稿）**：`report/HotelBooking_Presentation_V6_15min.pptx` & `.pdf`
    - **口試準備與分工稿**：`report/Team_Division_and_Oral_QA.md`
 
 ## 快速驗證指令
