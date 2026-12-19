@@ -6,7 +6,7 @@ const submitForm = document.querySelector("#review-form");
 const authModeInput = document.querySelector("#auth-mode-input");
 const directFields = document.querySelector("#direct-id-fields");
 const directPhoneWrap = document.querySelector("#direct-phone-wrap");
-const legacyCodeWrap = document.querySelector("#legacy-code-wrap");
+const fillDemoBtn = document.querySelector("#fill-demo-review");
 const selectedBanner = document.querySelector("#selected-stay-banner");
 const message = document.querySelector("#feedback-message");
 const scores = document.querySelector("#scores");
@@ -39,12 +39,18 @@ tabs.forEach(tab => {
     selectedBanner.hidden = mode !== "phone_email" || !selectedStayId;
     directFields.hidden = mode === "phone_email";
     directPhoneWrap.hidden = mode !== "reservation_phone";
-    legacyCodeWrap.hidden = mode !== "review_code";
     submitForm.elements.reservation_id.required = mode !== "phone_email";
     submitForm.elements.direct_phone.required = mode === "reservation_phone";
-    submitForm.elements.review_code.required = mode === "review_code";
     message.textContent = "";
   });
+});
+
+fillDemoBtn?.addEventListener("click", () => {
+  const peTab = document.querySelector('.mode-tab[data-auth="phone_email"]');
+  if (peTab) peTab.click();
+  lookupForm.elements.phone.value = "0900-000-001";
+  lookupForm.elements.email.value = "hb4-01@example.invalid";
+  lookupForm.requestSubmit();
 });
 
 async function getJSON(url, signal) {
@@ -180,12 +186,9 @@ submitForm.addEventListener("submit", async event => {
     payload.reservation_id = selectedStayId;
     payload.phone = verifiedCreds.phone;
     payload.email = verifiedCreds.email;
-  } else if (mode === "reservation_phone") {
-    payload.reservation_id = submitForm.elements.reservation_id.value.trim();
-    payload.phone = submitForm.elements.direct_phone.value.trim();
   } else {
     payload.reservation_id = submitForm.elements.reservation_id.value.trim();
-    payload.review_code = submitForm.elements.review_code.value.trim();
+    payload.phone = submitForm.elements.direct_phone.value.trim();
   }
 
   btn.disabled = true;

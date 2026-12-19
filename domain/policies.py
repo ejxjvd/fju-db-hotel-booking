@@ -43,7 +43,7 @@ class ReservationPolicy:
 
 
 # ----------------------------------------------------------------------------
-# 2. GoF Strategy Pattern：評價身分驗證三策略（Issue #2 + P0-6）
+# 2. GoF Strategy Pattern：評價身分驗證雙策略（已停用舊版 32 碼評價碼）
 # ----------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ReviewVerificationResult:
@@ -54,7 +54,7 @@ class ReviewVerificationResult:
 class ReviewVerificationStrategy(Protocol):
     name: str
 
-    def verify(self, order: dict, credentials: dict, legacy_code_fn) -> ReviewVerificationResult: ...
+    def verify(self, order: dict, credentials: dict) -> ReviewVerificationResult: ...
 
 
 class PhoneEmailStrategy:
@@ -62,7 +62,7 @@ class PhoneEmailStrategy:
 
     name = "phone_email"
 
-    def verify(self, order: dict, credentials: dict, legacy_code_fn) -> ReviewVerificationResult:
+    def verify(self, order: dict, credentials: dict) -> ReviewVerificationResult:
         try:
             phone = PhoneNumber.parse(credentials.get("phone", ""))
             email = EmailAddress.parse(credentials.get("email", ""))
@@ -79,7 +79,7 @@ class ReservationPhoneStrategy:
 
     name = "reservation_phone"
 
-    def verify(self, order: dict, credentials: dict, legacy_code_fn) -> ReviewVerificationResult:
+    def verify(self, order: dict, credentials: dict) -> ReviewVerificationResult:
         try:
             phone = PhoneNumber.parse(credentials.get("phone", ""))
             stored_phone = PhoneNumber.parse(order.get("phone", ""))
@@ -90,27 +90,10 @@ class ReservationPhoneStrategy:
         return ReviewVerificationResult(False, "訂房編號或聯絡電話不符。")
 
 
-class LegacyCodeStrategy:
-    """向後相容模式：訂房編號 + 32 碼 HMAC 專屬評價碼。"""
-
-    name = "review_code"
-
-    def verify(self, order: dict, credentials: dict, legacy_code_fn) -> ReviewVerificationResult:
-        import hmac
-
-        code = credentials.get("review_code", "")
-        if not isinstance(code, str) or not re.fullmatch(r"[0-9a-f]{32}", code):
-            return ReviewVerificationResult(False, "訂房編號或評價碼無效。")
-        expected = legacy_code_fn(order["reservation_id"], order["created_at"])
-        if hmac.compare_digest(code, expected):
-            return ReviewVerificationResult(True)
-        return ReviewVerificationResult(False, "訂房編號或評價碼無效。")
-
-
 def resolve_review_strategy(mode: str | None, credentials: dict) -> ReviewVerificationStrategy:
     m = (mode or "").strip().lower()
-    if m == "review_code" or (not m and credentials.get("review_code")):
-        return LegacyCodeStrategy()
+    if m == "review_code" or credentials.get("review_code"):
+        raise DomainError("已停用舊版評價碼，請改用「手機＋電子郵件」或「訂房編號＋聯絡電話」驗證。")
     if m == "reservation_phone" or (not m and credentials.get("phone") and not credentials.get("email")):
         return ReservationPhoneStrategy()
     return PhoneEmailStrategy()

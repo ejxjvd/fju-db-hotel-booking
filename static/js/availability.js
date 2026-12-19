@@ -117,21 +117,8 @@ function renderRack(data) {
     bt.append(buildStackBar(totals.avail, totals.occ, totals.cln, totals.mnt, totals.total));
     tr.append(bt);
     const ft = document.createElement("td");
-    if (bookable && totals.avail > 0) {
-      const firstAny = (data.room_rack || []).find(r => r.effective_status === "Available");
-      const a = document.createElement("a");
-      a.className = "rack-book-mini solid";
-      const qs = new URLSearchParams({
-        type_id: firstAny.type_id,
-        room_id: firstAny.room_id,
-        check_in: p.check_in,
-        check_out: p.check_out,
-        guests: Math.min(2, firstAny.capacity),
-      });
-      a.href = "/booking?" + qs.toString();
-      a.textContent = "快速下訂空房";
-      ft.append(a);
-    }
+    ft.textContent = "—";
+    ft.className = "muted-note";
     tr.append(ft);
     pFoot.append(tr);
   }

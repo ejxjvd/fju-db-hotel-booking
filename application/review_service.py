@@ -26,7 +26,7 @@ class ReviewService:
         email = EmailAddress.parse(payload.get("email", ""))
         return self.reviews.lookup_reviewable(phone, email)
 
-    def submit_review(self, payload: dict, legacy_code_fn) -> dict:
+    def submit_review(self, payload: dict) -> dict:
         rid_raw = str(payload.get("reservation_id", "")).strip()
         if not re.fullmatch(r"[1-9][0-9]{0,9}", rid_raw) or int(rid_raw) > 2147483647:
             raise DomainError("請先選擇要評價的訂房紀錄或輸入有效的訂房編號。")
@@ -54,5 +54,4 @@ class ReviewService:
             comment=comment.strip(),
             strategy=strategy,
             credentials=payload,
-            legacy_code_fn=legacy_code_fn,
         )

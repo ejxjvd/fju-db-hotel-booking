@@ -705,7 +705,6 @@ class PostgresReviewRepo:
         comment: str,
         strategy,
         credentials: dict,
-        legacy_code_fn,
     ) -> dict:
         today = taipei_today()
         with write_database() as conn:
@@ -722,7 +721,7 @@ class PostgresReviewRepo:
             ).fetchone()
             if not order:
                 raise DomainError("找不到相符的訂房紀錄或驗證資訊不正確。", http_status=403)
-            ver = strategy.verify(order, credentials, legacy_code_fn)
+            ver = strategy.verify(order, credentials)
             if not ver.ok:
                 raise DomainError(ver.reason, http_status=403)
             can_rev, reason = ReservationPolicy.can_review(order["status"], order["check_out_date"], today)

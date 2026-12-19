@@ -176,10 +176,10 @@ BEGIN
         ('25','靜宜','高')
     ) AS v(code, given, family);
 
-    -- 7. 30 筆訂房（23 Completed、6 Confirmed [含 2 筆當日入住 + 4 筆未來可取消]、1 Cancelled）
+    -- 7. 32 筆訂房（25 Completed、6 Confirmed [含 2 筆當日入住 + 4 筆未來可取消]、1 Cancelled）
     -- 房客 01（0900-000-001 / hb4-01@example.invalid）同時擁有：
     --   (a) 1 筆已完成且已評價訂單（201, -27..-25）
-    --   (b) 1 筆已完成但「待評價」訂單（203, -10..-8）→ 供多筆評價選單實測！
+    --   (b) 3 筆已完成但「待評價」訂單（203, -10..-8；302, -8..-6；401, -12..-10）→ 供多筆評價實測與課堂 Demo！
     --   (c) 1 筆未來 Confirmed 訂單（401, +18..+20）→ 供「我的訂房」取消實測！
     INSERT INTO reservations
         (guest_id, room_id, check_in_date, check_out_date, total_price, status, guest_count, created_at, cancelled_at)
@@ -191,6 +191,8 @@ BEGIN
         -- 標準單人房 (2F, NT$1,800)
         ('01','201',-27,-25,-34,'Completed',1),
         ('01','203',-10, -8,-16,'Completed',1),
+        ('01','302', -8, -6,-15,'Completed',2),
+        ('01','401',-12,-10,-19,'Completed',2),
         ('02','203',-44,-41,-50,'Completed',1),
         ('03','201',-18,-16,-24,'Completed',1),
         ('04','203',-14,-12,-20,'Completed',1),
@@ -230,7 +232,7 @@ BEGIN
     JOIN rooms r ON r.room_number = v.num
     JOIN room_types t ON t.type_id = r.type_id;
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
-    IF inserted_count <> 30 THEN RAISE EXCEPTION '訂房筆數異常：%', inserted_count; END IF;
+    IF inserted_count <> 32 THEN RAISE EXCEPTION '訂房筆數異常：%', inserted_count; END IF;
 
     -- 8. 雙表重疊防護檢核
     IF EXISTS (

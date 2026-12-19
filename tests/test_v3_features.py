@@ -132,6 +132,25 @@ class V3FeaturesTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.get_json()["status"], "Cancelled")
 
+    def test_legacy_review_code_removed_and_demo_hint_present(self):
+        r_page = self.client.get("/reviews")
+        self.assertEqual(r_page.status_code, 200)
+        html = r_page.get_data(as_text=True)
+        self.assertNotIn("舊版評價碼", html)
+        self.assertIn("一鍵帶入範例帳號並查詢", html)
+        r_old = self.client.post(
+            "/api/reviews",
+            json={"reservation_id": 1, "rating": 5, "comment": "很棒", "auth_mode": "review_code", "review_code": "a" * 32},
+            headers={"X-CSRF-Token": "tok"},
+        )
+        self.assertEqual(r_old.status_code, 400)
+        self.assertIn("已停用舊版評價碼", r_old.get_json()["message"])
+
+        r_js = self.client.get("/static/js/availability.js")
+        self.assertEqual(r_js.status_code, 200)
+        self.assertNotIn("快速下訂空房", r_js.get_data(as_text=True))
+        r_js.close()
+
 
 if __name__ == "__main__":
     unittest.main()

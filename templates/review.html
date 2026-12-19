@@ -30,12 +30,17 @@
 
       <section id="review-box" class="panel review-submit-panel" data-csrf="{{ csrf }}">
         <h2>撰寫住宿評價</h2>
-        <p class="muted-note">無需記憶 32 碼評價碼！只需輸入<strong>手機號碼與電子郵件</strong>即可列出名下所有已完成住宿（支援一人多筆挑選評價）。</p>
+        <p class="muted-note">輸入訂房時的<strong>手機號碼與電子郵件</strong>，即可列出名下所有已完成住宿並挑選評價（亦支援以訂房編號＋聯絡電話直接評價）。</p>
+
+        <div class="selected-stay-banner mb-3" style="background:#f3f7f4;border:1px solid #c9dad2;padding:10px 12px;border-radius:6px;font-size:13px">
+          <div class="fw-bold mb-1" style="color:#144132">💡 實測範例帳號（已完成住宿，可立即提交評價）</div>
+          <div>手機：<code>0900-000-001</code> ｜ Email：<code>hb4-01@example.invalid</code></div>
+          <button type="button" id="fill-demo-review" class="rack-book-mini mt-2" style="background:#144132;color:#fff;border:none;padding:5px 12px;border-radius:5px;cursor:pointer;font-weight:700">一鍵帶入範例帳號並查詢</button>
+        </div>
 
         <div class="mode-tabs" role="tablist">
           <button type="button" class="mode-tab active" data-auth="phone_email">手機＋Email 挑選訂單</button>
           <button type="button" class="mode-tab" data-auth="reservation_phone">訂房編號＋手機</button>
-          <button type="button" class="mode-tab" data-auth="review_code">舊版評價碼</button>
         </div>
 
         <!-- Mode 1: Phone + Email lookup picker -->
@@ -54,7 +59,6 @@
           <div id="direct-id-fields" hidden>
             <label>訂房編號<input name="reservation_id" inputmode="numeric" pattern="[1-9][0-9]{0,9}" placeholder="輸入訂房編號"></label>
             <label id="direct-phone-wrap">完整聯絡電話<input name="direct_phone" type="tel" maxlength="30" placeholder="例如：0900-000-001"></label>
-            <label id="legacy-code-wrap" hidden>專屬評價碼（32 碼）<input name="review_code" type="password" autocomplete="off" maxlength="32"></label>
           </div>
 
           <fieldset class="mt-2">

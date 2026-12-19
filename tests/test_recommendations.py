@@ -125,7 +125,7 @@ class ConciergeACLTests(unittest.TestCase):
             "check_out": (self.today + timedelta(days=1)).isoformat(),
             "guests": 2, "text": "請問有沒有高透光房型",
         })
-        self.assertEqual(res["mode"], "語意規則推薦")
+        self.assertEqual(res["mode"], "為您精選的理想房型")
         self.assertEqual(res["rooms"][0]["type_id"], 3)  # 尊爵雙人房排第一（高透光）
         self.assertIn("採光", res["rooms"][0]["reason"])
 

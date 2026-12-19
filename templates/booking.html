@@ -70,8 +70,8 @@
           <input type="hidden" name="check_in" value="{{ stay.arrival }}">
           <input type="hidden" name="check_out" value="{{ stay.departure }}">
           <input type="hidden" name="guests" value="{{ stay.guests }}">
-          <label>姓氏<input autocomplete="family-name" name="last_name" maxlength="80" required></label>
-          <label>名字<input autocomplete="given-name" name="first_name" maxlength="80" required></label>
+          <label>姓氏<input autocomplete="family-name" name="last_name" maxlength="40" required placeholder="例如：林"></label>
+          <label>名字<input autocomplete="given-name" name="first_name" maxlength="40" required placeholder="例如：星禾"></label>
           <label class="wide">電子郵件（用於日後查詢與評價）<input autocomplete="email" type="email" name="email" maxlength="254" required></label>
           <label class="wide">聯絡電話（支援 09xx 或 +886 格式，供自助查單與取消）<input autocomplete="tel" type="tel" name="phone" maxlength="30" required placeholder="例如：0912-345-678"></label>
           <p class="wide mb-0" role="alert" id="error"></p>
@@ -85,11 +85,7 @@
             <dt>入住樓層／房號</dt><dd id="number"></dd>
             <dt>訂房狀態</dt><dd id="state"></dd>
           </dl>
-          <p>已完成預約鎖房（現場付款預約制）。未來隨時可憑<strong>「手機號碼＋電子郵件」</strong>至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或取消，退房後亦可直接至<a class="text-decoration-underline fw-bold" href="/reviews">住宿評價</a>評分（無需記下評價碼）。</p>
-          <details class="mb-3">
-            <summary style="cursor:pointer;font-size:13px;color:var(--muted)">展開備用評價碼（僅供舊版相容模式）</summary>
-            <code id="review-code" class="mt-2"></code>
-          </details>
+          <p>已完成預約鎖房（現場付款預約制）。未來隨時可憑<strong>「手機號碼＋電子郵件」</strong>至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或取消，退房後亦可直接至<a class="text-decoration-underline fw-bold" href="/reviews">住宿評價</a>評分。</p>
           <div class="d-flex flex-column gap-2">
             <button class="btn-outline-danger w-100" id="cancel-order-btn" type="button">立即取消此筆訂房</button>
             <a class="btn w-100 text-center" href="/my-bookings">前往我的訂房</a>

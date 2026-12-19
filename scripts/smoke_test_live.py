@@ -116,7 +116,7 @@ def main() -> int:
     check("4. /booking 顯示預選樓層與房號", st_bk == 200 and has_room_num and bool(csrf),
           f"/booking={st_bk} has_floor_room={has_room_num}", ms_ai + ms_bk)
 
-    # 5. Anti-price-tampering: type_id=1 + room_id=13 (601)
+    # 5. Anti-price-tampering: type_id=1 + room_id=13 (601) + reject numeric names (1 / 23)
     st_tamper, _, _, ms_tp = client.request(
         "POST", "/api/reservations",
         data={
@@ -126,6 +126,22 @@ def main() -> int:
         headers={"X-CSRF-Token": csrf, "Idempotency-Key": uuid.uuid4().hex},
     )
     check("5. 防改價漏洞 (type_id=1 搭 601 套房)", st_tamper in (400, 409), f"HTTP {st_tamper}（預期 400/409）", ms_tp)
+
+    st_name, raw_name, _, ms_nm = client.request(
+        "POST", "/api/reservations",
+        data={
+            "type_id": 3, "check_in": d1, "check_out": d2, "guests": 2,
+            "last_name": "1", "first_name": "23", "email": "numname@example.invalid", "phone": "0911-222-334",
+        },
+        headers={"X-CSRF-Token": csrf, "Idempotency-Key": uuid.uuid4().hex},
+    )
+    check("5b. 禁止數字姓名訂房 (1 / 23)", st_name == 400, f"HTTP {st_name} msg={(parse_json(raw_name) or {}).get('message','')[:24]}", ms_nm)
+
+    st_rev_pg, raw_rev_pg, _, ms_rpg = client.request("GET", "/reviews")
+    _, raw_av_js, _, _ = client.request("GET", "/static/js/availability.js")
+    check("5c. 移除舊版評價碼 & 快速下訂空房 & 新增範例帳號",
+          st_rev_pg == 200 and "舊版評價碼" not in raw_rev_pg and "一鍵帶入範例帳號" in raw_rev_pg and "快速下訂空房" not in raw_av_js,
+          f"/reviews={st_rev_pg} no_legacy={'舊版評價碼' not in raw_rev_pg} has_demo={'一鍵帶入範例帳號' in raw_rev_pg} no_quick_btn={'快速下訂空房' not in raw_av_js}", ms_rpg)
 
     # 6. Full Lifecycle: POST booking (Confirmed) -> lookup -> cancel -> DELETE
     r1 = (date.today() + timedelta(days=45)).isoformat()

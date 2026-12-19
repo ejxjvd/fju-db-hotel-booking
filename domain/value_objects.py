@@ -69,6 +69,27 @@ class StayPeriod:
 
 
 @dataclass(frozen=True)
+class GuestName:
+    """不可變姓名值物件（僅限中英文／各國文字，禁止數字與符號）。"""
+
+    value: str
+
+    @classmethod
+    def parse(cls, raw: str, label: str = "姓名") -> "GuestName":
+        if not isinstance(raw, str):
+            raise DomainError(f"請填寫真實有效的{label}（僅限中英文姓名，不可包含數字或符號）。")
+        text = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", raw).strip())
+        if not (1 <= len(text) <= 40):
+            raise DomainError(f"請填寫真實有效的{label}（1 至 40 字，僅限中英文姓名）。")
+        allowed_seps = {" ", "-", "'", "·", "•"}
+        if not all(ch.isalpha() or ch in allowed_seps for ch in text):
+            raise DomainError(f"請填寫真實有效的{label}（僅限中英文姓名，不可包含數字或符號）。")
+        if not (text[0].isalpha() and text[-1].isalpha()):
+            raise DomainError(f"請填寫真實有效的{label}（僅限中英文姓名，不可包含數字或符號）。")
+        return cls(value=text)
+
+
+@dataclass(frozen=True)
 class PhoneNumber:
     """正規化電話號碼值物件（NFKC 全形轉半形、去分隔符、+8869 轉 09、7–15 碼）。"""
 

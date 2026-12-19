@@ -6,6 +6,7 @@ from domain.value_objects import (
     ConflictError,
     DomainError,
     EmailAddress,
+    GuestName,
     PhoneNumber,
     RoomFloor,
     StayPeriod,
@@ -81,12 +82,8 @@ class BookingService:
         pref_raw = payload.get("room_id")
         preferred_room_id = parse_positive_int(pref_raw, "房號編號") if pref_raw not in (None, "") else None
 
-        last_name = (payload.get("last_name") or "").strip()
-        first_name = (payload.get("first_name") or "").strip()
-        if not (0 < len(last_name) <= 80 and last_name.isprintable()):
-            raise DomainError("請填寫有效的姓氏。")
-        if not (0 < len(first_name) <= 80 and first_name.isprintable()):
-            raise DomainError("請填寫有效的名字。")
+        last_name = GuestName.parse(payload.get("last_name", ""), "姓氏").value
+        first_name = GuestName.parse(payload.get("first_name", ""), "名字").value
 
         guest_info = {
             "last_name": last_name,

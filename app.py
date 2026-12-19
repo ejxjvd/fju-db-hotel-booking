@@ -267,7 +267,7 @@ def reserve():
             with _submission_lock:
                 _submissions.pop(token, None)
 
-    order["review_code"] = review_code(order["reservation_id"], order.pop("created_at"))
+    order.pop("created_at", None)
     grant_order_session(order["reservation_id"])
     return jsonify(order), 201
 
@@ -358,7 +358,7 @@ def reviews_submit_api():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify(message="請提供有效的評價資料。"), 400
-    result = review_service.submit_review(data, review_code)
+    result = review_service.submit_review(data)
     return jsonify(result), 201
 
 

@@ -248,13 +248,13 @@ class ConciergeService:
         base_url = getattr(self.llm, "base_url", "https://api.groq.com/openai/v1") if self.llm else "https://api.groq.com/openai/v1"
         provider = provider_label(base_url)
         prefix = "" if strict_budget_matched else _budget_prefix(params, rows)
-        mode = "語意規則推薦"
-        note = f"{prefix}目前使用語意規則推薦（已整合房型採光、窗戶與設施資料）。"
+        mode = "為您精選的理想房型"
+        note = f"{prefix}已依據您的住宿偏好與即時空房為您挑選合適房型。"
         results = None
 
         if rows and self.llm is not None and self.llm_mode == "semantic":
             if not self.rate_limiter.allow("global_llm"):
-                note = f"{prefix}AI 請求達本分鐘保護上限，已自動降級為語意規則推薦。"
+                note = f"{prefix}目前查詢較為踴躍，已先為您依條件挑選最合適的即時空房。"
             else:
                 original_snapshot = [(r["type_id"], int(r["base_price"]), int(r["available_count"])) for r in rows]
                 try:
@@ -289,19 +289,19 @@ class ConciergeService:
                         results.append(item)
                     mode = f"AI 智慧推薦（{provider}）"
                     if strict_budget_matched:
-                        note = summary or f"{provider}（{used_model}）已結合房型內頁、採光與設施資料完成推薦，價格與空房均由資料庫核對。"
+                        note = summary or "已為您比對即時空房與房型特色，房價與可訂間數皆與飯店系統同步。"
                     else:
-                        note = f"{prefix}{summary or f'以下由 {provider}（{used_model}）為您挑選最接近的真實空房：'}"
+                        note = f"{prefix}{summary or '以下為您挑選目前最接近預算的即時空房：'}"
                 except OffTopicQueryError:
                     raise
                 except openai.RateLimitError:
-                    note = f"{prefix}AI 額度暫時達上限，已自動降級為語意規則推薦。"
+                    note = f"{prefix}目前諮詢人數較多，已先依您的條件精選合適的即時空房。"
                 except (openai.APITimeoutError, openai.APIConnectionError):
-                    note = f"{prefix}AI 服務連線逾時，已自動降級為語意規則推薦。"
+                    note = f"{prefix}智慧管家暫時忙碌中，已先依您的條件精選合適的即時空房。"
                 except openai.OpenAIError:
-                    note = f"{prefix}AI 服務暫時無法使用，已自動降級為語意規則推薦。"
+                    note = f"{prefix}智慧管家暫時忙碌中，已先依您的條件精選合適的即時空房。"
                 except (ValueError, KeyError, TypeError, AttributeError):
-                    note = f"{prefix}AI 回應未通過 Layer 3 驗證或房況剛變更，已自動降級為語意規則推薦。"
+                    note = f"{prefix}房況剛剛更新，已重新為您核對並挑選最新可訂房型。"
         elif not rows:
             note = "所選日期目前全館已無空房，建議調整入住日期。"
 

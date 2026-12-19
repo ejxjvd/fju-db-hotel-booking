@@ -71,10 +71,10 @@ form.addEventListener("submit", async event => {
   list.innerHTML = "";
   selection.textContent = "";
   directPanel.hidden = true;
-  mode.textContent = "語意分析與查詢空房中…";
+  mode.textContent = "正在搜尋最適合您的空房…";
   mode.classList.remove("rejected-title");
   notice.classList.remove("rejected-box");
-  notice.textContent = "正在結合房型內頁、採光與設施資料進行推薦…";
+  notice.textContent = "正在為您比對空房與房型特色…";
   submit.disabled = true;
 
   const input = {
@@ -94,7 +94,7 @@ form.addEventListener("submit", async event => {
     const result = await response.json();
     if (!response.ok) {
       if (result.status === "rejected_off_topic") {
-        mode.textContent = "已硬性拒絕無關提問";
+        mode.textContent = "此問題超出訂房服務範圍";
         mode.classList.add("rejected-title");
         notice.classList.add("rejected-box");
       } else {
@@ -166,11 +166,26 @@ form.addEventListener("submit", async event => {
   }
 });
 
+const NAME_RE = /^[\p{L}](?:[\p{L}\s'\-·•]{0,38}[\p{L}])?$/u;
+function validateGuestName(val, label) {
+  const s = (val || "").normalize("NFKC").trim().replace(/\s+/g, " ");
+  if (!s || !NAME_RE.test(s) || /\d/.test(s)) {
+    return `請填寫真實有效的${label}（僅限中英文姓名，不可包含數字或符號）。`;
+  }
+  return "";
+}
+
 directForm.addEventListener("submit", async event => {
   event.preventDefault();
   directError.textContent = "";
+  const lnErr = validateGuestName(directForm.elements.last_name.value, "姓氏");
+  const fnErr = validateGuestName(directForm.elements.first_name.value, "名字");
+  if (lnErr || fnErr) {
+    directError.textContent = lnErr || fnErr;
+    return;
+  }
   directSubmit.disabled = true;
-  directSubmit.textContent = "正在鎖房並建立預約…";
+  directSubmit.textContent = "正在為您保留房間…";
 
   const payload = {
     type_id: directForm.elements.type_id.value,

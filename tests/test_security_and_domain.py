@@ -11,6 +11,7 @@ from domain.value_objects import (
     ConflictError,
     DomainError,
     EmailAddress,
+    GuestName,
     PhoneNumber,
     RoomFloor,
     StayPeriod,
@@ -36,6 +37,14 @@ class SecurityAndDomainTests(unittest.TestCase):
                 self.assertEqual(resp.status_code, 403, f"{method} {path} 竟未阻擋缺 CSRF 請求！")
                 checked += 1
         self.assertGreaterEqual(checked, 6)
+
+    def test_guest_name_rejects_numbers_and_symbols(self):
+        for bad in ("1", "23", "１２", "陳123", "Alice2", "@@", "-林", "林-", ""):
+            with self.subTest(bad=bad), self.assertRaises(DomainError):
+                GuestName.parse(bad, "姓氏")
+        for ok in ("林", "星禾", "歐陽", "Mary Jane", "O'Connor", "巴奈·庫穗"):
+            with self.subTest(ok=ok):
+                self.assertTrue(GuestName.parse(ok, "姓名").value)
 
     def test_phone_number_vo_normalization(self):
         p1 = PhoneNumber.parse("0912-345-678")

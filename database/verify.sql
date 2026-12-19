@@ -28,7 +28,7 @@ WHERE t.relnamespace = 'public'::regnamespace
   AND c.contype IN ('p','f','u','c')
 GROUP BY c.contype ORDER BY c.contype;
 
--- ③ 種子資料筆數核對（合計 146 筆）
+-- ③ 種子資料筆數核對（合計 148 筆）
 WITH counts(tbl, all_rows, expected) AS (
     SELECT 'room_types', count(*), 5 FROM public.room_types
     UNION ALL SELECT 'amenities', count(*), 12 FROM public.amenities
@@ -36,7 +36,7 @@ WITH counts(tbl, all_rows, expected) AS (
     UNION ALL SELECT 'rooms', count(*), 14 FROM public.rooms
     UNION ALL SELECT 'room_schedules', count(*), 6 FROM public.room_schedules
     UNION ALL SELECT 'guests', count(*), 25 FROM public.guests
-    UNION ALL SELECT 'reservations', count(*), 30 FROM public.reservations
+    UNION ALL SELECT 'reservations', count(*), 32 FROM public.reservations
     UNION ALL SELECT 'reviews', count(*), 22 FROM public.reviews
 )
 SELECT tbl AS "資料表", all_rows AS "實際", expected AS "預期",

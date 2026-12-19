@@ -12,13 +12,13 @@
 <body>
   {% include "nav.html" %}
   <main class="wrap suggestions">
-    <p class="eyebrow">AI CONCIERGE · {{ provider_name }}</p>
+    <p class="eyebrow">AI 專屬訂房管家</p>
     <h1>AI 智慧推薦與直接訂房</h1>
-    <p>已全面串接<strong>房型詳細內頁、窗戶採光與正規化設施資料庫（amenities）</strong>，可自由詢問「高透光」「落地窗」「安靜適合遠端工作」等需求，並在本頁直接鎖房下單。</p>
+    <p>告訴我們您的旅遊日期與理想條件（如高樓採光、落地窗景、安靜辦公或預算偏好），智慧管家將即時為您篩選最合適的空房，同頁即可完成預訂。</p>
 
     <div class="guardrail-banner" role="note">
-      <strong>三層防線保護：</strong>
-      僅受理本飯店訂房、房型、採光、窗戶、設施與房價諮詢；嚴禁回答無關問題（如「解釋一元二次方程式」、數學、程式、翻譯或寫詩），違規與混合注入將於呼叫 AI 前直接攔截（0 Token）。
+      <strong>服務範圍提醒：</strong>
+      本訂房管家專為本館住宿服務打造，僅提供空房查詢、房型推薦、設施與房價諮詢；非訂房相關問題（如「解釋一元二次方程式」、數學計算、程式設計、翻譯或閒聊）將無法受理。
     </div>
 
     <form id="ai-recommend" method="post" data-csrf="{{ csrf }}" data-enabled="{{ 'yes' if enabled else 'no' }}">
@@ -35,13 +35,13 @@
         <button type="button" data-sample="booking">一人住兩晚，希望便宜</button>
         <button type="button" class="test-reject" data-sample="offtopic">解釋一元二次方程式</button>
       </div>
-      <small>目前服務：{{ provider_name }}（{{ model_name }}）。內建備援模型與 Layer 3 房價驗證。</small>
+      <small>所有房價與空房數均與飯店系統即時同步・免預付線上款項・入住前免費取消。</small>
       <button type="submit" class="btn">查詢推薦房型</button>
     </form>
 
     <section aria-live="polite" class="mt-4">
-      <h2 id="mode">{{ 'AI 智慧推薦（' + provider_name + '）' if enabled else '語意規則推薦' }}</h2>
-      <p id="notice">{% if not enabled %}尚未設定 LLM_API_KEY，目前使用整合房型詳情與設施之語意規則推薦；三層防離題護欄仍全程啟用。{% endif %}</p>
+      <h2 id="mode">{{ '為您精選的理想房型' if enabled else '為您精選的理想房型' }}</h2>
+      <p id="notice">{% if not enabled %}目前依您的住宿條件為您精選合適房型，歡迎直接選擇日期查詢。{% endif %}</p>
       <p id="selection"></p>
     </section>
 
@@ -58,8 +58,8 @@
         <input type="hidden" name="check_in">
         <input type="hidden" name="check_out">
         <input type="hidden" name="guests">
-        <label>姓氏<input name="last_name" autocomplete="family-name" maxlength="80" required></label>
-        <label>名字<input name="first_name" autocomplete="given-name" maxlength="80" required></label>
+        <label>姓氏<input name="last_name" autocomplete="family-name" maxlength="40" required placeholder="例如：林"></label>
+        <label>名字<input name="first_name" autocomplete="given-name" maxlength="40" required placeholder="例如：星禾"></label>
         <label class="wide">電子郵件<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
         <label class="wide">聯絡電話<input name="phone" type="tel" autocomplete="tel" maxlength="30" required placeholder="例如：0912-345-678"></label>
         <p class="wide mb-0" role="alert" id="direct-error"></p>
@@ -69,7 +69,7 @@
 
     <section id="direct-receipt" class="panel mt-4" hidden>
       <h2>訂房成功！</h2>
-      <p class="simulation mt-2">已透過 PostgreSQL 交易與父表排他鎖完成預約。日後可隨時憑手機與 Email 至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或取消。</p>
+      <p class="simulation mt-2">已為您保留所選客房，免預付線上款項。日後可隨時憑手機號碼與電子郵件至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或免費取消。</p>
       <dl id="receipt-dl"></dl>
       <div class="d-flex flex-wrap gap-3 mt-3">
         <button id="cancel-direct-order" type="button" class="btn-outline-danger px-4">取消此筆訂房</button>
@@ -79,7 +79,7 @@
     </section>
   </main>
   <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
-    <span>飯店訂房系統 V3.0　·　語意 AI 訂房顧問（ACL 三層防線）</span>
+    <span>飯店訂房系統　·　專屬 AI 訂房管家</span>
     <a href="/availability">前往即時房態挑房 →</a>
   </div></footer>
 </body>

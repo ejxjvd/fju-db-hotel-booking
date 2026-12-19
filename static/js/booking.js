@@ -15,12 +15,27 @@ roomSwitcher?.addEventListener("change", () => {
   if (submitBtn) submitBtn.textContent = `確認訂房（鎖定 ${opt.dataset.label.replace(" 號房", "")}）`;
 });
 
+const NAME_RE = /^[\p{L}](?:[\p{L}\s'\-·•]{0,38}[\p{L}])?$/u;
+function validateGuestName(val, label) {
+  const s = (val || "").normalize("NFKC").trim().replace(/\s+/g, " ");
+  if (!s || !NAME_RE.test(s) || /\d/.test(s)) {
+    return `請填寫真實有效的${label}（僅限中英文姓名，不可包含數字或符號）。`;
+  }
+  return "";
+}
+
 guestForm?.addEventListener("submit", async event => {
   event.preventDefault();
   const button = guestForm.querySelector("button[type=submit]");
   if (button.disabled) return;
   const error = document.querySelector("#error");
   error.textContent = "";
+  const lnErr = validateGuestName(guestForm.elements.last_name.value, "姓氏");
+  const fnErr = validateGuestName(guestForm.elements.first_name.value, "名字");
+  if (lnErr || fnErr) {
+    error.textContent = lnErr || fnErr;
+    return;
+  }
   button.disabled = true;
   button.textContent = "訂房處理中…";
   try {
@@ -44,7 +59,6 @@ guestForm?.addEventListener("submit", async event => {
     document.querySelector("#state").textContent = `已確認（${result.status} · 現場付款）`;
     document.querySelector("#rate").textContent = money(result.base_price);
     document.querySelector("#amount").textContent = money(result.total_price);
-    document.querySelector("#review-code").textContent = result.review_code;
     if (cancelOrderBtn) {
       cancelOrderBtn.hidden = false;
       cancelOrderBtn.disabled = false;
