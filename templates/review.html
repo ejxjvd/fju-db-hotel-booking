@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>住宿評價｜飯店訂房系統（Hotel Booking System）</title>
+  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="/static/js/review.js"></script>
+</head>
+<body>
+  {% include "nav.html" %}
+  <main class="wrap feedback">
+    <p class="eyebrow">Hotel Booking System</p>
+    {% if config.DEMO_DATABASE %}<p class="simulation">獨立展示環境，資料與本機正式資料庫分開。</p>{% endif %}
+    <div class="review-heading">
+      <h1>住宿評價</h1>
+      <a class="btn px-4" href="#review-form">撰寫評價</a>
+    </div>
+    <p id="overall" role="status">正在讀取評分…</p>
+    <div id="scores" role="group" aria-label="依房型篩選評論"></div>
+    <div class="review-layout">
+      <section>
+        <div class="review-heading">
+          <h2 id="list-title">所有評論</h2>
+          <button class="all-reviews" type="button">全部房型</button>
+        </div>
+        <div id="comments" aria-live="polite"></div>
+      </section>
+      <form id="review-form" method="post" data-csrf="{{ csrf }}">
+        <h2>撰寫評價</h2>
+        <p>限已完成住宿的旅客，於退房日起至退房後 30 天內提交，每筆訂房限一次。</p>
+        <label>訂房編號<input name="reservation_id" inputmode="numeric" pattern="[1-9][0-9]{0,9}" required></label>
+        <label>專屬評價碼<input name="review_code" type="password" autocomplete="off" maxlength="32" required placeholder="訂房成功時取得的評價碼"></label>
+        <fieldset>
+          <legend>住宿評分</legend>
+          <div id="stars">
+            {% for n in range(1,6) %}
+              <label><input type="radio" name="rating" value="{{ n }}" aria-label="{{ n }} 顆星" required><span aria-hidden="true">★</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <label>住宿評論<textarea name="comment" rows="4" maxlength="500" required placeholder="最多 500 字，請勿填寫姓名、電話或其他個資。"></textarea></label>
+        <p role="status" id="feedback-message"></p>
+        <button class="btn w-100" type="submit">匿名提交評價</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>確認訂房｜飯店訂房系統（Hotel Booking System）</title>
+  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="/static/js/booking.js"></script>
+</head>
+<body>
+  {% include "nav.html" %}
+  <main class="wrap stay">
+    {% if error %}
+      <h1>請先查詢空房</h1>
+      <p>{{ error }}</p>
+      <a class="btn px-4" href="/#search">返回搜尋</a>
+    {% else %}
+      <p class="eyebrow">Hotel Booking System</p>
+      <h1 id="title" tabindex="-1">確認訂房</h1>
+      <div class="stay-grid">
+        <section class="panel">
+          <h2>{{ room.type_name }}</h2>
+          <dl>
+            <dt>入住日期</dt><dd>{{ stay.arrival }}</dd>
+            <dt>退房日期</dt><dd>{{ stay.departure }}</dd>
+            <dt>入住人數</dt><dd>{{ stay.guests }} 人</dd>
+            <dt>每晚價格</dt><dd id="rate">NT$ {{ "{:,.2f}".format(room.base_price) }}</dd>
+            <dt>住宿天數</dt><dd>{{ stay.nights }} 晚</dd>
+          </dl>
+          <div class="price">住宿總金額 <strong id="amount">NT$ {{ "{:,.2f}".format(room.total_price) }}</strong></div>
+          <a href="/#search" class="back">重新搜尋空房</a>
+        </section>
+        <form id="guest" method="post" data-key="{{ token }}" data-csrf="{{ csrf }}">
+          <h2>房客資料</h2>
+          <input type="hidden" name="type_id" value="{{ stay.type_id }}">
+          <input type="hidden" name="check_in" value="{{ stay.arrival }}">
+          <input type="hidden" name="check_out" value="{{ stay.departure }}">
+          <input type="hidden" name="guests" value="{{ stay.guests }}">
+          <label>姓氏<input autocomplete="family-name" name="last_name" maxlength="80" required></label>
+          <label>名字<input autocomplete="given-name" name="first_name" maxlength="80" required></label>
+          <label class="wide">電子郵件<input autocomplete="email" type="email" name="email" maxlength="254" required></label>
+          <label class="wide">聯絡電話<input autocomplete="tel" type="tel" name="phone" maxlength="30" required></label>
+          <p class="wide mb-0" role="alert" id="error"></p>
+          <button class="wide btn">確認訂房</button>
+        </form>
+        <section class="panel" id="receipt" hidden>
+          <h2>訂房明細</h2>
+          <dl>
+            <dt>訂房編號</dt><dd id="reference"></dd>
+            <dt>房號</dt><dd id="number"></dd>
+            <dt>訂房狀態</dt><dd id="state"></dd>
+          </dl>
+          <p>本系統已透過 PostgreSQL 交易與資料列鎖完成訂房建立（待確認 Pending；本專題不串接線上假金流），如需取消可直接於下方刪除訂單。</p>
+          <p>請另存訂房編號與下方專屬評價碼，勿與他人分享。退房完成後可至<a class="text-decoration-underline" href="/reviews#review-form" target="_blank" rel="noopener">住宿評價</a>使用。</p>
+          <code id="review-code" class="mb-3"></code>
+          <div class="d-flex flex-column gap-2">
+            <button class="btn-outline-danger w-100" id="cancel-order-btn" type="button">取消並刪除此筆訂單</button>
+            <a class="btn w-100" href="/">返回首頁</a>
+          </div>
+          <p id="receipt-msg" class="mt-3 mb-0" role="status"></p>
+        </section>
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>

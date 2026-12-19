@@ -1,0 +1,498 @@
+from datetime import timedelta
+from secrets import token_bytes
+from decimal import Decimal
+import re
+
+from threading import Lock
+from time import monotonic
+from uuid import uuid4
+
+import psycopg
+from flask import Flask, jsonify, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from db import DatabaseNotConfigured, database, write_database
+
+from settings import settings, secret
+from payments import authorize, csrf_token, grant_payment, payments
+from recommendations import recommendations
+from stay import InvalidStay, NO_OVERLAP, stay_params
+from reviews import init_review_key, review_code, reviews
+
+app = Flask(__name__)
+# 支援 Azure App Service / 反向代理傳遞 HTTPS 與真實來源資訊
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+# 本機可不設定固定密鑰。多程序環境需共用安全的 Session 金鑰。
+_config = settings()
+app.config.update(
+    SECRET_KEY=secret(_config, "SESSION_SECRET_KEY") or token_bytes(32),
+    SESSION_COOKIE_SECURE=(_config.get("SESSION_COOKIE_SECURE") or "").lower() in ("true", "1", "yes"),
+    MAX_CONTENT_LENGTH=16384,
+    SESSION_COOKIE_NAME="hotel_booking_session",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Strict",
+    PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
+)
+app.register_blueprint(payments)
+init_review_key(app, secret(_config, "REVIEW_SIGNING_KEY"))
+del _config
+app.register_blueprint(reviews)
+app.register_blueprint(recommendations)
+
+
+@app.errorhandler(413)
+def request_too_large(error):
+    return jsonify(message="輸入內容過長，請縮短後再試。"), 413
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return app.send_static_file("favicon.svg")
+
+
+@app.get("/")
+def index():
+    return render_template("index.html")
+
+
+# 只回傳公開訊息，不將底層連線錯誤或設定內容寫入日誌。
+@app.errorhandler(DatabaseNotConfigured)
+def missing_config(error):
+    return jsonify(status="unconfigured", message="資料庫尚未設定"), 503
+
+
+@app.errorhandler(psycopg.Error)
+def database_error(error):
+    return jsonify(status="unavailable", message="資料庫暫時無法使用"), 503
+
+
+def _has_routine(conn, name):
+    row = conn.execute(
+        """
+        SELECT 1 FROM information_schema.routines
+        WHERE routine_schema = 'public' AND routine_name = %s
+        LIMIT 1
+        """,
+        (name,),
+    ).fetchone()
+    return bool(row)
+
+
+def _has_view(conn, name):
+    row = conn.execute(
+        """
+        SELECT 1 FROM information_schema.views
+        WHERE table_schema = 'public' AND table_name = %s
+        LIMIT 1
+        """,
+        (name,),
+    ).fetchone()
+    return bool(row)
+
+
+def _has_column(conn, table, column):
+    row = conn.execute(
+        """
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = %s AND column_name = %s
+        LIMIT 1
+        """,
+        (table, column),
+    ).fetchone()
+    return bool(row)
+
+
+@app.get("/api/health")
+def health():
+    with database() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    return jsonify(status="ok", message="資料庫連線成功")
+
+
+@app.get("/api/room-types")
+def room_types():
+    # 使用參數綁定，列出所有符合房型容量限制的資料。
+    with database() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT type_name, description, base_price, capacity
+                FROM public.room_types
+                WHERE capacity >= %s
+                ORDER BY base_price, type_id
+                """,
+                (1,),
+            )
+            rooms = cursor.fetchall()
+    return jsonify(rooms)
+
+
+@app.errorhandler(InvalidStay)
+def invalid_stay(error):
+    return jsonify(message=str(error)), 400
+
+
+@app.get("/api/rooms/search")
+def search_rooms():
+    params = stay_params(request.args)
+    budget = request.args.get("budget", "").strip()
+    if budget and not re.fullmatch(r"[0-9]{1,10}(?:\.[0-9]{1,2})?", budget):
+        raise InvalidStay("每晚預算須為非負數，整數最多 10 位，小數最多 2 位。")
+
+    # 優先呼叫 database/advanced.sql 封裝之 fn_get_available_rooms；若尚未執行 advanced.sql 則回退至等價內嵌 SQL
+    params["budget"] = Decimal(budget) if budget else None
+    with database() as conn:
+        if _has_routine(conn, "fn_get_available_rooms"):
+            rows = conn.execute(
+                """
+                SELECT type_id, type_name, description, capacity, base_price,
+                       available_count, nights, total_price
+                FROM public.fn_get_available_rooms(
+                    %(arrival)s, %(departure)s, %(guests)s, %(budget)s, NULL
+                )
+                """,
+                params,
+            ).fetchall()
+            return jsonify(rows)
+        rows = conn.execute(
+            """
+            SELECT t.type_id, t.type_name, t.description, t.capacity, t.base_price,
+                   count(*) AS available_count, %(nights)s::integer AS nights,
+                   t.base_price * %(nights)s AS total_price
+            FROM public.room_types t JOIN public.rooms r USING (type_id)
+            WHERE r.current_status = 'Available'
+              AND t.capacity >= %(guests)s
+              AND (%(budget)s::numeric IS NULL OR t.base_price <= %(budget)s)
+              AND """ + NO_OVERLAP + """
+            GROUP BY t.type_id
+            ORDER BY t.base_price, t.type_id
+            """,
+            params,
+        ).fetchall()
+        return jsonify(rows)
+
+
+def query_analytics():
+    """商業分析與空房狀態彙總（優先讀取 advanced.sql 之檢視表 v_room_type_revenue / v_available_rooms_summary）。"""
+    with database() as conn:
+        if _has_view(conn, "v_room_type_revenue"):
+            revenue_rows = conn.execute(
+                """
+                SELECT type_id, type_name, base_price, capacity,
+                       booking_count, total_revenue, avg_order_amount,
+                       max_order_amount, min_order_amount, paid_revenue
+                FROM public.v_room_type_revenue
+                WHERE booking_count >= 1
+                ORDER BY total_revenue DESC, base_price, type_id
+                """
+            ).fetchall()
+        else:
+            revenue_rows = conn.execute(
+                """
+                WITH paid_totals AS (
+                    SELECT p.reservation_id,
+                           sum(p.amount) FILTER (WHERE p.payment_status = 'Paid') AS paid_amount
+                    FROM public.payments p
+                    GROUP BY p.reservation_id
+                )
+                SELECT t.type_id,
+                       t.type_name,
+                       t.base_price,
+                       t.capacity,
+                       count(b.reservation_id) AS booking_count,
+                       sum(b.total_price) AS total_revenue,
+                       round(avg(b.total_price), 2) AS avg_order_amount,
+                       max(b.total_price) AS max_order_amount,
+                       min(b.total_price) AS min_order_amount,
+                       coalesce(sum(pt.paid_amount), 0) AS paid_revenue
+                FROM public.room_types t
+                JOIN public.rooms r USING (type_id)
+                JOIN public.reservations b ON b.room_id = r.room_id AND b.status <> 'Cancelled'
+                LEFT JOIN paid_totals pt ON pt.reservation_id = b.reservation_id
+                GROUP BY t.type_id, t.type_name, t.base_price, t.capacity
+                HAVING count(b.reservation_id) >= 1
+                ORDER BY total_revenue DESC, t.base_price, t.type_id
+                """
+            ).fetchall()
+
+        top_rated_rows = conn.execute(
+            """
+            SELECT t.type_id,
+                   t.type_name,
+                   count(v.review_id) AS review_count,
+                   round(avg(v.rating), 2)::float AS average_rating
+            FROM public.room_types t
+            JOIN public.rooms r USING (type_id)
+            JOIN public.reservations b ON b.room_id = r.room_id
+            JOIN public.reviews v ON v.reservation_id = b.reservation_id
+            GROUP BY t.type_id, t.type_name
+            HAVING count(v.review_id) >= 1 AND avg(v.rating) >= 4.0
+            ORDER BY average_rating DESC, review_count DESC, t.type_id
+            """
+        ).fetchall()
+
+        if _has_view(conn, "v_available_rooms_summary"):
+            inventory_rows = conn.execute(
+                """
+                SELECT type_id, type_name, base_price, capacity,
+                       total_rooms, available_status_rooms, cleaning_rooms, maintenance_rooms
+                FROM public.v_available_rooms_summary
+                ORDER BY base_price, type_id
+                """
+            ).fetchall()
+        else:
+            inventory_rows = conn.execute(
+                """
+                SELECT t.type_id,
+                       t.type_name,
+                       t.base_price,
+                       t.capacity,
+                       count(r.room_id) AS total_rooms,
+                       count(r.room_id) FILTER (WHERE r.current_status = 'Available') AS available_status_rooms,
+                       count(r.room_id) FILTER (WHERE r.current_status = 'Cleaning') AS cleaning_rooms,
+                       count(r.room_id) FILTER (WHERE r.current_status = 'Maintenance') AS maintenance_rooms
+                FROM public.room_types t
+                LEFT JOIN public.rooms r USING (type_id)
+                GROUP BY t.type_id, t.type_name, t.base_price, t.capacity
+                ORDER BY t.base_price, t.type_id
+                """
+            ).fetchall()
+
+        overall = conn.execute(
+            """
+            SELECT count(*) AS active_orders,
+                   coalesce(sum(total_price), 0) AS total_revenue,
+                   round(coalesce(avg(total_price), 0), 2) AS avg_order_amount,
+                   coalesce(max(total_price), 0) AS max_order_amount,
+                   coalesce(min(total_price), 0) AS min_order_amount
+            FROM public.reservations
+            WHERE status <> 'Cancelled'
+            """
+        ).fetchone()
+
+    return {
+        "overall": overall,
+        "revenue_by_type": revenue_rows,
+        "top_rated_types": top_rated_rows,
+        "room_inventory": inventory_rows,
+    }
+
+
+@app.get("/analytics")
+def analytics_page():
+    return render_template("analytics.html")
+
+
+@app.get("/api/analytics")
+def analytics_api():
+    return jsonify(query_analytics())
+
+
+# 訂房頁與寫入端點共用日期、人數及房型驗證。
+def booking_params(data):
+    params = stay_params(data)
+    key = str(data.get("type_id", ""))
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", key) or int(key) > 2147483647:
+        raise InvalidStay("請先選擇房型。")
+    params["type_id"] = int(key)
+    return params
+
+
+def read_type(conn, params):
+    room_type = conn.execute("""
+        SELECT type_name, base_price, capacity
+        FROM public.room_types WHERE type_id = %(type_id)s
+    """, params).fetchone()
+    if not room_type or params["guests"] > room_type["capacity"]:
+        raise InvalidStay("房型不存在或入住人數超過房型容量。")
+    total = room_type["base_price"] * params["nights"]
+    if total >= Decimal("10000000000"):
+        raise InvalidStay("住宿金額超出可接受的範圍，請縮短住宿期間。")
+    return dict(room_type, total_price=total)
+
+
+@app.get("/booking")
+def booking():
+    try:
+        params = booking_params(request.args)
+        with database() as conn:
+            room = read_type(conn, params)
+    except InvalidStay as exc:
+        return render_template("booking.html", error=str(exc)), 400
+    return render_template("booking.html", stay=params, room=room, token=uuid4().hex, csrf=csrf_token())
+
+
+def guest_fields(data):
+    guest = {}
+    for key, limit in (("last_name", 80), ("first_name", 80), ("email", 254), ("phone", 30)):
+        value = data.get(key)
+        if not isinstance(value, str) or not 0 < len(value.strip()) <= limit or not value.isprintable():
+            raise InvalidStay("請完整填寫有效的房客資料。")
+        guest[key] = value.strip()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", guest["email"]):
+        raise InvalidStay("請輸入有效的電子郵件。")
+    if not re.fullmatch(r"\+?[0-9() -]+", guest["phone"]) or not 7 <= len(re.sub(r"\D", "", guest["phone"])) <= 15:
+        raise InvalidStay("請輸入有效的聯絡電話（7 至 15 位數字）。")
+    return guest
+
+
+def allocate_room(conn, params):
+    # 固定依編號鎖定候選房間。等待其他交易提交後，用新查詢取得最新訂單。
+    after = 0
+    while True:
+        candidate = conn.execute("""
+            SELECT r.room_id, r.room_number FROM public.rooms r
+            WHERE r.type_id = %(type_id)s AND r.current_status = 'Available'
+              AND r.room_id > %(after)s AND """ + NO_OVERLAP + """
+            ORDER BY r.room_id LIMIT 1 FOR UPDATE OF r
+        """, dict(params, after=after)).fetchone()
+        if not candidate:
+            return None
+        after = candidate["room_id"]
+        if conn.execute("""
+            SELECT 1 FROM public.rooms r WHERE r.room_id = %(room_id)s AND """ + NO_OVERLAP,
+            dict(params, room_id=after)
+        ).fetchone():
+            return candidate
+
+
+def upsert_guest(conn, guest):
+    # 依 lower(email) 去重房客紀錄，搭配 advisory lock 防止兩位同信箱新客併發註冊撞唯一約束
+    email_key = guest["email"].strip().lower()
+    conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (email_key,))
+    existing = conn.execute("""
+        SELECT guest_id FROM public.guests
+        WHERE lower(email) = %(email_key)s
+        ORDER BY guest_id
+        LIMIT 1 FOR UPDATE
+    """, {"email_key": email_key}).fetchone()
+    if existing:
+        conn.execute("""
+            UPDATE public.guests
+            SET last_name = %(last_name)s,
+                first_name = %(first_name)s,
+                phone = %(phone)s
+            WHERE guest_id = %(guest_id)s
+        """, {**guest, "guest_id": existing["guest_id"]})
+        return existing
+    return conn.execute("""
+        INSERT INTO public.guests (last_name, first_name, email, phone)
+        VALUES (%(last_name)s, %(first_name)s, %(email)s, %(phone)s)
+        RETURNING guest_id
+    """, {**guest, "email": email_key}).fetchone()
+
+
+def save_reservation(params, guest):
+    # 離開交易區塊成功提交後，才將編號、房號與金額交給前端。
+    with write_database() as conn:
+        room = read_type(conn, params)
+        assigned = allocate_room(conn, params)
+        if not assigned:
+            return None
+        person = upsert_guest(conn, guest)
+        if _has_column(conn, "reservations", "guest_count"):
+            order = conn.execute("""
+                INSERT INTO public.reservations
+                    (guest_id, room_id, check_in_date, check_out_date, total_price, status, guest_count)
+                VALUES (%(guest_id)s, %(room_id)s, %(arrival)s, %(departure)s, %(total_price)s, 'Pending', %(guests)s)
+                RETURNING reservation_id, status, total_price, created_at
+            """, {**person, **assigned, **params, **room}).fetchone()
+        else:
+            order = conn.execute("""
+                INSERT INTO public.reservations
+                    (guest_id, room_id, check_in_date, check_out_date, total_price, status)
+                VALUES (%(guest_id)s, %(room_id)s, %(arrival)s, %(departure)s, %(total_price)s, 'Pending')
+                RETURNING reservation_id, status, total_price, created_at
+            """, {**person, **assigned, **params, **room}).fetchone()
+        order["review_code"] = review_code(order["reservation_id"], order.pop("created_at"))
+        return dict(order, type_name=room["type_name"], room_number=assigned["room_number"],
+                    check_in=params["arrival"].isoformat(), check_out=params["departure"].isoformat(),
+                    guests=params["guests"], nights=params["nights"], base_price=room["base_price"])
+
+
+# 本機單一程序只暫存表單識別碼，不儲存房客個資。
+_submissions = {}
+_submission_lock = Lock()
+
+
+@app.post("/api/reservations")
+def reserve():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(message="請以 JSON 提交訂房資料。"), 400
+    params = booking_params(data)
+    guest = guest_fields(data)
+    token = request.headers.get("Idempotency-Key")
+    if token is not None:
+        if not re.fullmatch("[0-9a-f]{32}", token):
+            return jsonify(message="表單識別碼無效，請重新載入。"), 400
+        with _submission_lock:
+            now = monotonic()
+            for key in [k for k, expiry in _submissions.items() if expiry <= now]:
+                del _submissions[key]
+            if token in _submissions:
+                return jsonify(message="此表單已送出，請勿重複訂房。"), 409
+            _submissions[token] = now + 1800
+    order = None
+    try:
+        order = save_reservation(params, guest)
+    finally:
+        if token and order is None:
+            with _submission_lock:
+                _submissions.pop(token, None)
+    if order is None:
+        return jsonify(message="此房型在所選日期已無空房，請重新搜尋。"), 409
+    grant_payment(order["reservation_id"])
+    return jsonify(order), 201
+
+
+def delete_unpaid_reservation(conn, rid):
+    """在交易內鎖定訂單並安全刪除未付款（Pending/Cancelled）紀錄，釋放房間。"""
+    order = conn.execute("""
+        SELECT status FROM public.reservations
+        WHERE reservation_id = %s FOR UPDATE
+    """, (rid,)).fetchone()
+    if not order:
+        return None, ("找不到訂房紀錄。", 404)
+    if order["status"] not in ("Pending", "Cancelled"):
+        return None, ("已付款確認或已完成之訂單不可刪除。", 409)
+    paid_row = conn.execute("""
+        SELECT 1 FROM public.payments
+        WHERE reservation_id = %s AND payment_status = 'Paid'
+        LIMIT 1
+    """, (rid,)).fetchone()
+    if paid_row:
+        return None, ("此訂單已有成功付款紀錄，不可刪除。", 409)
+    conn.execute("""
+        DELETE FROM public.payments
+        WHERE reservation_id = %s AND payment_status <> 'Paid'
+    """, (rid,))
+    deleted = conn.execute("""
+        DELETE FROM public.reservations
+        WHERE reservation_id = %s
+        RETURNING reservation_id
+    """, (rid,)).fetchone()
+    return deleted, None
+
+
+@app.delete("/api/reservations/<int:reservation_id>")
+def delete_reservation(reservation_id):
+    rid = authorize(reservation_id)
+    with write_database() as conn:
+        deleted, err = delete_unpaid_reservation(conn, rid)
+        if err:
+            msg, code = err
+            return jsonify(message=msg), code
+    return jsonify(
+        deleted_reservation_id=deleted["reservation_id"],
+        message="未付款訂單已取消並刪除，房間已立即釋放。",
+    ), 200
+
+
+if __name__ == "__main__":
+    cfg = settings()
+    app.run(host=cfg.get("FLASK_RUN_HOST") or "127.0.0.1", port=int(cfg.get("FLASK_RUN_PORT") or 5000),
+            debug=False, load_dotenv=False)
