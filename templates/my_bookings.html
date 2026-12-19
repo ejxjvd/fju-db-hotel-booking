@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的訂房查詢與取消｜飯店訂房系統</title>
+  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="/static/js/my_bookings.js"></script>
+</head>
+<body>
+  {% include "nav.html" %}
+  <main class="wrap v3-page">
+    <p class="eyebrow">MY BOOKINGS &amp; CANCELLATION</p>
+    <h1>我的訂房查詢與管理</h1>
+    <p class="intro-muted">輸入訂房時填寫的<strong>手機號碼與電子郵件</strong>（或訂房編號＋手機號碼），即可查詢名下所有歷史與未來訂單，並在入住日前隨時取消釋放房間。</p>
+
+    <section class="panel mt-4">
+      <div class="mode-tabs" role="tablist" aria-label="查詢方式">
+        <button type="button" class="mode-tab active" data-mode="email">手機＋電子郵件（查全部訂單）</button>
+        <button type="button" class="mode-tab" data-mode="id">訂房編號＋完整手機</button>
+      </div>
+
+      <form id="lookup-form" class="lookup-form mt-3" data-csrf="{{ csrf }}">
+        <label>聯絡電話<input name="phone" type="tel" required maxlength="30" placeholder="例如：0900-000-001 或 +886 900..."></label>
+        <label id="email-field">電子郵件<input name="email" type="email" maxlength="254" placeholder="例如：hb4-01@example.invalid"></label>
+        <label id="id-field" hidden>訂房編號<input name="reservation_id" inputmode="numeric" pattern="[1-9][0-9]{0,8}" placeholder="例如：29"></label>
+        <button class="btn" type="submit">查詢我的訂房</button>
+      </form>
+      <p class="muted-note mt-2 mb-0" style="font-size:13px">💡 Demo 測試帳號：手機 <code>0900-000-001</code>、Email <code>hb4-01@example.invalid</code>（含 2 筆已完成 + 1 筆未來可取消訂單）。</p>
+      <p id="lookup-msg" class="mt-3 mb-0" role="status"></p>
+    </section>
+
+    <section id="bookings-result" class="mt-4" aria-live="polite"></section>
+  </main>
+  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
+    <span>飯店訂房系統 V3.0　·　自助查單與取消</span>
+    <a href="/availability">前往即時房態預訂新房 →</a>
+  </div></footer>
+</body>
+</html>

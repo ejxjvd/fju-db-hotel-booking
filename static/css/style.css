@@ -298,3 +298,106 @@ footer{padding:28px 0;font-size:14px;color:#e5dac4}
  .rack-floor-row{grid-template-columns:1fr}
  .rack-floor-label{padding:6px;font-size:15px}
 }
+
+/* ============================================================================
+ * V3.0 Option A：房型內頁、即時房態立即下訂、我的訂房、三模式評價、統一行動導覽
+ * ============================================================================ */
+input, select, textarea { font-size: 16px !important; }
+.v3-page { padding: 48px 0 80px; }
+.v3-page h1 { font-size: clamp(28px, 4vw, 44px); margin: 10px 0 12px; }
+.v3-page h2 { font-size: 22px; margin-bottom: 10px; }
+.btn-outline-pine {
+  border: 1px solid var(--pine); background: #fff; color: var(--pine);
+  padding: 10px 14px; border-radius: 2px; font-weight: 600; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.btn-outline-pine:hover { background: var(--pine); color: #fff; }
+.back-link { color: var(--pine); text-decoration: underline; font-weight: 600; }
+
+/* 房型總覽與詳細內頁 */
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 24px; }
+.catalog-card { background: #fffefa; border: 1px solid #e9e2d6; display: flex; flex-direction: column; }
+.catalog-card img { width: 100%; aspect-ratio: 1.58; object-fit: cover; }
+.catalog-card h2 { font-size: 23px; margin: 0; }
+.spec-line { font-size: 14px; color: var(--pine); margin: 6px 0 !important; line-height: 1.6 !important; }
+.amenity-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.amenity-chip { background: #eef4f0; color: var(--pine); border: 1px solid #cce0d4; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; }
+.amenity-chip.muted { background: #f3eee3; color: var(--muted); border-color: #dfd7c7; }
+.detail-hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: stretch; }
+.detail-photo { width: 100%; height: 100%; min-height: 360px; object-fit: cover; border: 1px solid #e4ddd0; }
+.detail-summary { display: flex; flex-direction: column; justify-content: space-between; }
+.detail-price strong { font: 600 28px Georgia, serif; color: #835d26; }
+.detail-specs { display: grid; grid-template-columns: 96px 1fr; gap: 10px 14px; margin: 12px 0; }
+.detail-specs dt { color: var(--muted); font-weight: 400; }
+.detail-specs dd { margin: 0; text-align: left; }
+.detail-intro { font-size: 16px; line-height: 1.9; color: #2b3a35; }
+.amenity-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.amenity-group { background: var(--paper); border: 1px solid #e4ddd0; padding: 14px 16px; border-radius: 4px; }
+.amenity-group h3 { font-size: 16px; color: var(--pine); border-bottom: 2px solid var(--gold); padding-bottom: 6px; margin-bottom: 10px; }
+.amenity-group ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.amenity-group li strong { display: block; font-size: 14.5px; color: var(--pine); }
+.amenity-group li span { display: block; font-size: 13px; color: var(--muted); }
+.schedule-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.schedule-pill { padding: 8px 14px; border-radius: 6px; font-size: 13.5px; border: 1px solid transparent; }
+.detail-reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+.review-card-inline { background: var(--paper); border: 1px solid #e4ddd0; padding: 14px 16px; border-radius: 4px; }
+.stars-text { color: #9c6e22; letter-spacing: .1em; }
+
+/* 即時房態儀表板按鈕與查詢列 */
+.rack-filter-form { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; display: grid !important; grid-template-columns: 1fr 1fr 180px; gap: 14px; align-items: end; }
+.rack-filter-form label { border: 0; padding: 0; }
+.rack-filter-form input { border: 1px solid #cfcabb; height: 42px; padding: 6px 10px; background: #fff; }
+.rack-filter-form .btn { height: 42px; padding: 8px 12px; }
+.rack-actions { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.rack-book-btn {
+  flex: 1; background: #165c39; color: #fff; text-align: center;
+  padding: 6px 10px; border-radius: 4px; font-size: 13px; font-weight: 700;
+}
+.rack-book-btn:hover { background: #0f442a; color: #fff; }
+.rack-detail-link { font-size: 12.5px; color: #165c39; text-decoration: underline; padding: 0 4px; }
+.rack-disabled { font-size: 12px; color: var(--muted); }
+.rack-book-mini { color: #165c39; font-weight: 700; font-size: 13px; text-decoration: underline; }
+.rack-book-mini.solid { background: var(--pine); color: #fff; padding: 4px 10px; border-radius: 4px; text-decoration: none; display: inline-block; }
+.rack-book-mini.solid:hover { background: #245749; color: #fff; }
+
+/* 確認訂房：預定房號／樓層徽章與切換選單 */
+.assigned-room-badge { background: #eef6f1; border-left: 4px solid #1f7a4c; padding: 12px 16px; border-radius: 4px; }
+.assigned-room-badge small { display: block; color: #165c39; font-size: 12.5px; font-weight: 600; }
+.assigned-room-badge strong { font-size: 22px; color: var(--pine); margin-top: 2px; display: block; }
+.room-switch-label { display: block; border: 0; padding: 0; color: var(--muted); font-size: 14px; }
+.room-switch-label select { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid #bcbcae; background: #fff; color: var(--pine); height: 44px; }
+
+/* 我的訂房與評價多模式頁籤 */
+.mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode-tab { border: 1px solid #d5ccbc; background: #fff; color: var(--pine); padding: 7px 14px; border-radius: 99px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.mode-tab:hover { background: #f3ede0; }
+.mode-tab.active { background: var(--pine); border-color: var(--pine); color: #fff; }
+.lookup-form { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; display: grid !important; grid-template-columns: 1fr 1fr 180px; gap: 14px; align-items: end; }
+.lookup-form label { border: 0; padding: 0; }
+.lookup-form input { border: 1px solid #cfcabb; height: 44px; padding: 6px 10px; background: #fff; }
+.lookup-form .btn { height: 44px; padding: 8px 12px; }
+.bookings-list { display: flex; flex-direction: column; gap: 16px; }
+.booking-item h3 { font-size: 19px; margin: 0; }
+.review-submit-panel { padding: 24px; }
+#rev-lookup-form, #review-form { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; display: block !important; }
+#rev-lookup-form label, #review-form label { display: block; border: 0; padding: 0; margin-top: 10px; }
+#rev-lookup-form input, #review-form input:not([type=radio]), #review-form textarea { width: 100%; border: 1px solid #beb9ab; padding: 8px 10px; background: #fff; margin-top: 4px; height: auto; }
+.stay-picker { display: flex; flex-direction: column; gap: 8px; }
+.stay-pick-btn { text-align: left; border: 1px solid #d5ccbc; background: var(--paper); padding: 10px 12px; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.stay-pick-btn strong { font-size: 14px; color: var(--pine); }
+.stay-pick-btn span { font-size: 12.5px; color: var(--muted); }
+.stay-pick-btn.selected { border-color: var(--pine); background: #eaf5ee; box-shadow: 0 0 0 2px rgba(16,59,51,.15); }
+.stay-pick-btn.disabled { opacity: .6; cursor: not-allowed; }
+.selected-stay-banner { background: #eaf5ee; border-left: 4px solid #1f7a4c; padding: 9px 12px; font-size: 13.5px; color: #165c39; font-weight: 600; }
+
+/* 統一行動版導覽（解決先前 3 段 @media 衝突） */
+@media (max-width: 960px) {
+  .detail-hero { grid-template-columns: 1fr; }
+  .detail-photo { min-height: 260px; }
+  .rack-filter-form, .lookup-form { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  header nav.wrap { flex-direction: column; padding: 12px 0; gap: 10px; min-height: auto; }
+  header nav .links { width: 100%; justify-content: center; flex-wrap: wrap; gap: 8px 14px; font-size: 14px; letter-spacing: 0; }
+  header nav .booking { padding: 6px 12px; }
+}

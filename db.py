@@ -35,7 +35,7 @@ def _connection(*, writable):
         password=config["DB_PASSWORD"],
         sslmode=sslmode,
         connect_timeout=8,
-        options="-c statement_timeout=5000",
+        options="-c statement_timeout=5000 -c timezone=Asia/Taipei",
         row_factory=dict_row,
     ) as conn:
         # 明確使用讀取已提交，讓鎖定後的第二次查詢看見剛提交的訂房。

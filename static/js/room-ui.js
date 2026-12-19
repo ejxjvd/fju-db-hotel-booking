@@ -4,9 +4,8 @@ const photos = new Map([
 ]);
 const money = value => "NT$ " + Number(value).toLocaleString("zh-TW");
 
-// 使用台北日期；只對日曆日加一天，避免瀏覽器時區造成偏移。
 function initDates(fields) {
-  const today = new Intl.DateTimeFormat("sv-SE", {timeZone: "Asia/Taipei"}).format(new Date());
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date());
   function updateDeparture() {
     if (!fields.check_in.value) return;
     const next = new Date(fields.check_in.value + "T00:00:00Z");
@@ -33,21 +32,26 @@ function roomCard(room, params) {
   img.alt = room.type_name + "空間示意";
   const info = element("div", "", "info");
   const row = element("div", "", "d-flex justify-content-between align-items-center flex-wrap gap-2");
-  row.append(element("h3", room.type_name), element("span", "最多 " + room.capacity + " 人", "capacity"));
+  row.append(element("h3", room.type_name), element("span", `${room.area_sqm ? room.area_sqm + "㎡ · " : ""}最多 ${room.capacity} 人`, "capacity"));
   const price = element("div", "", "price");
   price.append(element("strong", money(room.base_price)), " ／ 晚");
   info.append(row, element("p", room.description ?? ""), price);
+  const actions = element("div", "", "d-flex gap-2 mt-2");
   if (room.available_count !== undefined) {
-    // 沿用產生本次結果的條件，不讀取尚未重新搜尋的欄位。
     const selection = new URLSearchParams(params);
     selection.delete("budget");
     selection.set("type_id", room.type_id);
-    const book = element("a", "預訂", "btn");
+    const book = element("a", "立即預訂", "btn flex-grow-1 text-center");
     book.href = "/booking?" + selection;
-    info.append(element("div", room.nights + " 晚預估 " + money(room.total_price)
-      + " · 可訂 " + room.available_count + " 間", "total"), book);
+    info.append(element("div", `${room.nights} 晚預估 ${money(room.total_price)} · 可訂 ${room.available_count} 間`, "total"));
+    actions.append(book);
   }
+  if (room.type_id) {
+    const detail = element("a", "詳細介紹 →", "btn-outline-pine text-center" + (room.available_count === undefined ? " flex-grow-1" : ""));
+    detail.href = `/rooms/${room.type_id}`;
+    actions.append(detail);
+  }
+  if (actions.children.length) info.append(actions);
   card.append(img, info);
   return card;
 }
-

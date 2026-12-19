@@ -43,7 +43,9 @@ form.addEventListener("submit", event => {
   loadRooms(new URLSearchParams(new FormData(form)));
   document.querySelector("#rooms").scrollIntoView();
 });
-reset.onclick = document.querySelector("#browse").onclick = () => loadRooms();
+reset.onclick = () => loadRooms();
+const browseEl = document.querySelector("#browse");
+if (browseEl) browseEl.onclick = () => loadRooms();
 fetch("/api/health", {cache:"no-store"}).then(r => r.json())
   .then(data => document.querySelector("#health").textContent = data.message)
   .catch(() => document.querySelector("#health").textContent = "暫時無法確認連線");

@@ -1,80 +1,34 @@
 -- ============================================================================
--- 豪華訂房系統 V2.0（Hotel Booking System）進階資料庫物件腳本（database/advanced.sql）
+-- 豪華訂房系統 V3.0 進階資料庫物件腳本（database/advanced.sql）
 -- 相容版本：PostgreSQL 16 / 17 / 18（含 Azure Database for PostgreSQL）
 -- 執行順序：schema.sql → seed.sql → advanced.sql → verify.sql
--- 設計重點：可重複執行（Idempotent），涵蓋：
---   1. ALTER TABLE（guest_count、updated_at、4 個值域 CHECK、lower(email) 唯一索引）
---   2. CREATE INDEX（複合部分索引優化空房間區間查詢 + 外鍵索引）
---   3. CREATE VIEW（即時房況總覽 View + 房型營收分析 View）
---   4. CREATE FUNCTION / PROCEDURE（空房間判定函式 + 無競態逾期取消程序）
---   5. CREATE TRIGGER（先鎖 parent room 再檢查之防重疊觸發器 + updated_at 自動更新）
+-- 設計重點：冪等可重複執行（Idempotent），涵蓋：
+--   1. Phone 正規化函數索引 & Email 不分大小寫唯一函數索引
+--   2. 複合部分索引（reservations & room_schedules 區間最佳化）
+--   3. 雙跨表父鎖防死鎖 Trigger（統一先鎖 rooms.room_id FOR UPDATE）
+--   4. 旅客友善公開 View（零商業營收：v_room_type_detail / v_room_rack_snapshot）
+--   5. 空房判定函式 fn_get_available_rooms 與無 payments 依賴之雙 Stored Procedure
 -- ============================================================================
-
 BEGIN;
 
 -- ----------------------------------------------------------------------------
--- 1. ALTER TABLE：結構演進與值域完整性強化
+-- 1. 電話正規化函式（供索引、查單與評價身分驗證共用）
 -- ----------------------------------------------------------------------------
-ALTER TABLE public.reservations
-    ADD COLUMN IF NOT EXISTS guest_count INTEGER NOT NULL DEFAULT 1;
-
-ALTER TABLE public.reservations
-    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conrelid = 'public.reservations'::regclass
-          AND conname = 'reservations_guest_count_positive'
-    ) THEN
-        ALTER TABLE public.reservations
-            ADD CONSTRAINT reservations_guest_count_positive CHECK (guest_count > 0);
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conrelid = 'public.rooms'::regclass
-          AND conname = 'rooms_status_valid'
-    ) THEN
-        ALTER TABLE public.rooms
-            ADD CONSTRAINT rooms_status_valid
-            CHECK (current_status IN ('Available', 'Cleaning', 'Maintenance'));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conrelid = 'public.reservations'::regclass
-          AND conname = 'reservations_status_valid'
-    ) THEN
-        ALTER TABLE public.reservations
-            ADD CONSTRAINT reservations_status_valid
-            CHECK (status IN ('Pending', 'Confirmed', 'Completed', 'Cancelled'));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conrelid = 'public.payments'::regclass
-          AND conname = 'payments_method_valid'
-    ) THEN
-        ALTER TABLE public.payments
-            ADD CONSTRAINT payments_method_valid
-            CHECK (payment_method IN ('CreditCard', 'BankTransfer', 'Cash'));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conrelid = 'public.payments'::regclass
-          AND conname = 'payments_status_valid'
-    ) THEN
-        ALTER TABLE public.payments
-            ADD CONSTRAINT payments_status_valid
-            CHECK (payment_status IN ('Pending', 'Paid', 'Cancelled'));
-    END IF;
-END;
+CREATE OR REPLACE FUNCTION public.fn_normalize_phone(p_raw TEXT)
+RETURNS TEXT
+LANGUAGE sql
+IMMUTABLE
+STRICT
+AS $$
+    SELECT regexp_replace(
+        regexp_replace(coalesce(p_raw, ''), '[^0-9]', '', 'g'),
+        '^8869', '09'
+    );
 $$;
 
--- 不分大小寫之 Email 唯一函數索引（解決不同大小寫繞過重複註冊問題）
+-- ----------------------------------------------------------------------------
+-- 2. 索引最佳化（含函數唯一索引與複合部分索引）
+-- ----------------------------------------------------------------------------
 DO $$
 BEGIN
     IF EXISTS (
@@ -88,92 +42,129 @@ BEGIN
 END;
 $$;
 
--- ----------------------------------------------------------------------------
--- 2. CREATE INDEX：索引最佳化（4 個針對性索引）
--- ----------------------------------------------------------------------------
--- 複合部分索引：空房間判定僅關心非 Cancelled 訂單，排除已取消列可縮小索引體積。
+CREATE INDEX IF NOT EXISTS idx_guests_phone_norm
+    ON public.guests (public.fn_normalize_phone(phone));
+
 CREATE INDEX IF NOT EXISTS idx_reservations_room_dates
     ON public.reservations (room_id, check_in_date, check_out_date)
     WHERE status <> 'Cancelled';
 
+CREATE INDEX IF NOT EXISTS idx_room_schedules_room_dates
+    ON public.room_schedules (room_id, start_date, end_date);
+
 CREATE INDEX IF NOT EXISTS idx_reservations_guest_id
     ON public.reservations (guest_id);
 
-CREATE INDEX IF NOT EXISTS idx_payments_reservation_id
-    ON public.payments (reservation_id);
-
-CREATE INDEX IF NOT EXISTS idx_rooms_type_status
-    ON public.rooms (type_id, current_status);
+CREATE INDEX IF NOT EXISTS idx_rooms_type_active
+    ON public.rooms (type_id, is_active);
 
 -- ----------------------------------------------------------------------------
--- 3. CREATE VIEW：即時房況總覽與自動化商業營收報表
+-- 3. 公開檢視表（View）：零商業營收，專注旅客房型詳情與即時房態
 -- ----------------------------------------------------------------------------
-CREATE OR REPLACE VIEW public.v_available_rooms_summary AS
-WITH review_stats AS (
+CREATE OR REPLACE VIEW public.v_room_type_detail AS
+WITH amenity_agg AS (
+    SELECT rta.type_id,
+           json_agg(
+               json_build_object(
+                   'amenity_id', a.amenity_id,
+                   'name', a.name,
+                   'category', a.category,
+                   'description', a.description
+               ) ORDER BY a.category, a.amenity_id
+           ) AS amenities,
+           string_agg(a.name, '、' ORDER BY a.category, a.amenity_id) AS amenity_names
+    FROM public.room_type_amenities rta
+    JOIN public.amenities a ON a.amenity_id = rta.amenity_id
+    GROUP BY rta.type_id
+),
+review_agg AS (
     SELECT r.type_id,
            COUNT(v.review_id) AS review_count,
-           ROUND(AVG(v.rating), 1)::float AS average_rating
+           ROUND(AVG(v.rating), 1)::double precision AS average_rating
     FROM public.reviews v
     JOIN public.reservations b ON b.reservation_id = v.reservation_id
     JOIN public.rooms r ON r.room_id = b.room_id
     GROUP BY r.type_id
+),
+room_agg AS (
+    SELECT type_id,
+           COUNT(*) FILTER (WHERE is_active) AS total_rooms
+    FROM public.rooms
+    GROUP BY type_id
 )
 SELECT t.type_id,
        t.type_name,
+       t.description,
        t.base_price,
        t.capacity,
-       COUNT(r.room_id) AS total_rooms,
-       COUNT(r.room_id) FILTER (WHERE r.current_status = 'Available') AS available_status_rooms,
-       COUNT(r.room_id) FILTER (WHERE r.current_status = 'Cleaning') AS cleaning_rooms,
-       COUNT(r.room_id) FILTER (WHERE r.current_status = 'Maintenance') AS maintenance_rooms,
-       COALESCE(rs.review_count, 0) AS review_count,
-       rs.average_rating
+       t.area_sqm,
+       t.bed_config,
+       t.floor_range,
+       t.window_view,
+       t.lighting_note,
+       t.detailed_intro,
+       COALESCE(rm.total_rooms, 0) AS total_rooms,
+       COALESCE(am.amenities, '[]'::json) AS amenities,
+       COALESCE(am.amenity_names, '') AS amenity_names,
+       COALESCE(rv.review_count, 0) AS review_count,
+       rv.average_rating
 FROM public.room_types t
-LEFT JOIN public.rooms r ON r.type_id = t.type_id
-LEFT JOIN review_stats rs ON rs.type_id = t.type_id
-GROUP BY t.type_id, t.type_name, t.base_price, t.capacity, rs.review_count, rs.average_rating
+LEFT JOIN room_agg rm ON rm.type_id = t.type_id
+LEFT JOIN amenity_agg am ON am.type_id = t.type_id
+LEFT JOIN review_agg rv ON rv.type_id = t.type_id
 ORDER BY t.base_price, t.type_id;
 
--- 房型營收統計 View：先以 CTE paid_totals 彙總付款避免 Fan-out 扇出放大
-CREATE OR REPLACE VIEW public.v_room_type_revenue AS
-WITH paid_totals AS (
-    SELECT p.reservation_id,
-           SUM(p.amount) FILTER (WHERE p.payment_status = 'Paid') AS paid_amount
-    FROM public.payments p
-    GROUP BY p.reservation_id
-),
-review_stats AS (
-    SELECT r.type_id,
-           COUNT(v.review_id) AS review_count,
-           ROUND(AVG(v.rating), 1)::float AS average_rating
-    FROM public.reviews v
-    JOIN public.reservations b ON b.reservation_id = v.reservation_id
-    JOIN public.rooms r ON r.room_id = b.room_id
-    GROUP BY r.type_id
+CREATE OR REPLACE VIEW public.v_room_rack_snapshot AS
+WITH today_tz AS (
+    SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Taipei')::date AS d
 )
-SELECT t.type_id,
+SELECT r.room_id,
+       r.room_number,
+       left(r.room_number, 1) || 'F' AS floor,
+       t.type_id,
        t.type_name,
-       t.base_price,
        t.capacity,
-       COUNT(b.reservation_id) AS booking_count,
-       COALESCE(SUM(b.total_price), 0)::numeric(14, 2) AS total_revenue,
-       ROUND(AVG(b.total_price), 2)::numeric(14, 2) AS avg_order_amount,
-       COALESCE(MAX(b.total_price), 0)::numeric(14, 2) AS max_order_amount,
-       COALESCE(MIN(b.total_price), 0)::numeric(14, 2) AS min_order_amount,
-       COALESCE(SUM(pt.paid_amount), 0)::numeric(14, 2) AS paid_revenue,
-       COALESCE(rs.review_count, 0) AS review_count,
-       rs.average_rating
-FROM public.room_types t
-LEFT JOIN public.rooms r ON r.type_id = t.type_id
-LEFT JOIN public.reservations b
-       ON b.room_id = r.room_id AND b.status <> 'Cancelled'
-LEFT JOIN paid_totals pt ON pt.reservation_id = b.reservation_id
-LEFT JOIN review_stats rs ON rs.type_id = t.type_id
-GROUP BY t.type_id, t.type_name, t.base_price, t.capacity, rs.review_count, rs.average_rating
-ORDER BY total_revenue DESC, t.base_price, t.type_id;
+       t.base_price,
+       r.is_active,
+       CASE
+           WHEN NOT r.is_active THEN 'Inactive'
+           WHEN s.schedule_id IS NOT NULL THEN s.block_type
+           WHEN b.reservation_id IS NOT NULL THEN 'Occupied'
+           ELSE 'Available'
+       END AS effective_status,
+       b.reservation_id,
+       b.check_in_date,
+       b.check_out_date,
+       s.schedule_id,
+       s.start_date AS block_start_date,
+       s.end_date AS block_end_date,
+       s.reason AS block_reason
+FROM public.rooms r
+JOIN public.room_types t ON t.type_id = r.type_id
+CROSS JOIN today_tz
+LEFT JOIN LATERAL (
+    SELECT sc.schedule_id, sc.block_type, sc.start_date, sc.end_date, sc.reason
+    FROM public.room_schedules sc
+    WHERE sc.room_id = r.room_id
+      AND sc.start_date <= today_tz.d
+      AND sc.end_date > today_tz.d
+    ORDER BY sc.start_date DESC
+    LIMIT 1
+) s ON TRUE
+LEFT JOIN LATERAL (
+    SELECT res.reservation_id, res.check_in_date, res.check_out_date
+    FROM public.reservations res
+    WHERE res.room_id = r.room_id
+      AND res.status <> 'Cancelled'
+      AND res.check_in_date <= today_tz.d
+      AND res.check_out_date > today_tz.d
+    ORDER BY res.check_in_date DESC
+    LIMIT 1
+) b ON TRUE
+ORDER BY r.room_number;
 
 -- ----------------------------------------------------------------------------
--- 4. FUNCTION & STORED PROCEDURE：空房間判定函式與無競態逾期取消程序
+-- 4. FUNCTION：整合 reservations + room_schedules 雙表半開區間空房判定
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.fn_get_available_rooms(
     p_check_in DATE,
@@ -188,6 +179,11 @@ RETURNS TABLE (
     description TEXT,
     capacity INTEGER,
     base_price NUMERIC(12, 2),
+    area_sqm INTEGER,
+    bed_config TEXT,
+    floor_range TEXT,
+    window_view TEXT,
+    lighting_note TEXT,
     nights INTEGER,
     total_price NUMERIC(14, 2),
     available_count BIGINT,
@@ -212,6 +208,11 @@ AS $$
            t.description,
            t.capacity,
            t.base_price,
+           t.area_sqm,
+           t.bed_config,
+           t.floor_range,
+           t.window_view,
+           t.lighting_note,
            (p_check_out - p_check_in)::integer AS nights,
            (t.base_price * (p_check_out - p_check_in))::numeric(14, 2) AS total_price,
            COUNT(r.room_id) AS available_count,
@@ -223,89 +224,75 @@ AS $$
     LEFT JOIN scores s ON s.type_id = t.type_id
     WHERE p_check_out > p_check_in
       AND p_guests > 0
-      AND r.current_status = 'Available'
+      AND r.is_active = TRUE
       AND t.capacity >= p_guests
       AND (p_nightly_budget IS NULL OR t.base_price <= p_nightly_budget)
       AND (p_total_budget IS NULL OR t.base_price * (p_check_out - p_check_in) <= p_total_budget)
       AND NOT EXISTS (
-          SELECT 1
-          FROM public.reservations b
+          SELECT 1 FROM public.reservations b
           WHERE b.room_id = r.room_id
             AND b.status <> 'Cancelled'
             AND b.check_in_date < p_check_out
             AND b.check_out_date > p_check_in
       )
+      AND NOT EXISTS (
+          SELECT 1 FROM public.room_schedules sc
+          WHERE sc.room_id = r.room_id
+            AND sc.start_date < p_check_out
+            AND sc.end_date > p_check_in
+      )
     GROUP BY t.type_id, t.type_name, t.description, t.capacity, t.base_price,
+             t.area_sqm, t.bed_config, t.floor_range, t.window_view, t.lighting_note,
              s.average_rating, s.review_count
     ORDER BY t.base_price, t.type_id;
 $$;
 
--- 修正競態：取得訂單鎖後，再以 FOR UPDATE 重查 payments 是否已於等鎖期間變為 Paid
+-- ----------------------------------------------------------------------------
+-- 5. STORED PROCEDURES：現場付款預約制（零 payments 依賴）
+-- ----------------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE public.sp_cancel_expired_reservations(
     p_hold_minutes INTEGER DEFAULT 30
 )
 LANGUAGE plpgsql
 AS $$
-DECLARE
-    v_rec RECORD;
-    v_has_paid BOOLEAN;
 BEGIN
     IF p_hold_minutes IS NULL OR p_hold_minutes <= 0 THEN
         RAISE EXCEPTION 'p_hold_minutes 必須為正整數';
     END IF;
 
-    FOR v_rec IN
-        SELECT b.reservation_id
-        FROM public.reservations b
-        WHERE b.status = 'Pending'
-          AND b.created_at < statement_timestamp() - make_interval(mins => p_hold_minutes)
-        ORDER BY b.reservation_id
-        FOR UPDATE OF b
-    LOOP
-        -- 鎖定並重檢該訂單的所有付款紀錄，避免與 payments.settle() 同時收款衝突
-        PERFORM 1
-        FROM public.payments p
-        WHERE p.reservation_id = v_rec.reservation_id
-        FOR UPDATE;
+    UPDATE public.reservations
+    SET status = 'Cancelled',
+        cancelled_at = statement_timestamp()
+    WHERE status = 'Pending'
+      AND created_at < statement_timestamp() - make_interval(mins => p_hold_minutes);
+END;
+$$;
 
-        SELECT EXISTS (
-            SELECT 1
-            FROM public.payments p
-            WHERE p.reservation_id = v_rec.reservation_id
-              AND p.payment_status = 'Paid'
-        ) INTO v_has_paid;
-
-        IF NOT v_has_paid THEN
-            UPDATE public.reservations
-            SET status = 'Cancelled'
-            WHERE reservation_id = v_rec.reservation_id
-              AND status = 'Pending';
-
-            UPDATE public.payments
-            SET payment_status = 'Cancelled'
-            WHERE reservation_id = v_rec.reservation_id
-              AND payment_status = 'Pending';
-        END IF;
-    END LOOP;
+CREATE OR REPLACE PROCEDURE public.sp_complete_past_reservations()
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE public.reservations
+    SET status = 'Completed'
+    WHERE status = 'Confirmed'
+      AND check_out_date <= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Taipei')::date;
 END;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 5. CREATE TRIGGER：MVCC 安全防重疊（先鎖 parent room）+ 更新時間稽核
+-- 6. 雙跨表父鎖防死鎖 Trigger（統一先鎖 rooms.room_id FOR UPDATE）
 -- ----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.fn_prevent_overlapping_reservations()
+CREATE OR REPLACE FUNCTION public.fn_prevent_reservation_conflict()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 BEGIN
     IF NEW.status <> 'Cancelled' THEN
-        -- 關鍵修復：在檢查重疊前先對父表 rooms 列加排他鎖，
-        -- 確保即使繞過應用程式直接並發 INSERT，MVCC READ COMMITTED 下同房寫入仍會序列化！
+        -- 關鍵：一律先鎖定父表 rooms 列，避免與 room_schedules 併發寫入產生 40P01 死鎖
         PERFORM 1 FROM public.rooms WHERE room_id = NEW.room_id FOR UPDATE;
 
         IF EXISTS (
-            SELECT 1
-            FROM public.reservations b
+            SELECT 1 FROM public.reservations b
             WHERE b.room_id = NEW.room_id
               AND b.status <> 'Cancelled'
               AND b.reservation_id IS DISTINCT FROM NEW.reservation_id
@@ -313,6 +300,17 @@ BEGIN
               AND b.check_out_date > NEW.check_in_date
         ) THEN
             RAISE EXCEPTION 'ROOM_OVERLAP: 客房 % 於 % 至 % 已有有效訂房，禁止重複訂房。',
+                NEW.room_id, NEW.check_in_date, NEW.check_out_date
+                USING ERRCODE = '23P01';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1 FROM public.room_schedules sc
+            WHERE sc.room_id = NEW.room_id
+              AND sc.start_date < NEW.check_out_date
+              AND sc.end_date > NEW.check_in_date
+        ) THEN
+            RAISE EXCEPTION 'ROOM_BLOCKED: 客房 % 於 % 至 % 排有清潔或維修排程，無法訂房。',
                 NEW.room_id, NEW.check_in_date, NEW.check_out_date
                 USING ERRCODE = '23P01';
         END IF;
@@ -326,7 +324,49 @@ CREATE TRIGGER trg_reservations_no_overlap
     BEFORE INSERT OR UPDATE OF room_id, check_in_date, check_out_date, status
     ON public.reservations
     FOR EACH ROW
-    EXECUTE FUNCTION public.fn_prevent_overlapping_reservations();
+    EXECUTE FUNCTION public.fn_prevent_reservation_conflict();
+
+CREATE OR REPLACE FUNCTION public.fn_prevent_schedule_conflict()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- 與 reservations Trigger 採相同父表鎖序（rooms -> check both tables），根除死鎖
+    PERFORM 1 FROM public.rooms WHERE room_id = NEW.room_id FOR UPDATE;
+
+    IF EXISTS (
+        SELECT 1 FROM public.room_schedules sc
+        WHERE sc.room_id = NEW.room_id
+          AND sc.schedule_id IS DISTINCT FROM NEW.schedule_id
+          AND sc.start_date < NEW.end_date
+          AND sc.end_date > NEW.start_date
+    ) THEN
+        RAISE EXCEPTION 'SCHEDULE_OVERLAP: 客房 % 於 % 至 % 已有其他排程。',
+            NEW.room_id, NEW.start_date, NEW.end_date
+            USING ERRCODE = '23P01';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.reservations b
+        WHERE b.room_id = NEW.room_id
+          AND b.status <> 'Cancelled'
+          AND b.check_in_date < NEW.end_date
+          AND b.check_out_date > NEW.start_date
+    ) THEN
+        RAISE EXCEPTION 'SCHEDULE_CONFLICTS_RESERVATION: 客房 % 於 % 至 % 已有有效訂房，不可安排清潔或維修。',
+            NEW.room_id, NEW.start_date, NEW.end_date
+            USING ERRCODE = '23P01';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_room_schedules_no_overlap ON public.room_schedules;
+CREATE TRIGGER trg_room_schedules_no_overlap
+    BEFORE INSERT OR UPDATE OF room_id, start_date, end_date, block_type
+    ON public.room_schedules
+    FOR EACH ROW
+    EXECUTE FUNCTION public.fn_prevent_schedule_conflict();
 
 CREATE OR REPLACE FUNCTION public.fn_touch_reservation_updated_at()
 RETURNS TRIGGER

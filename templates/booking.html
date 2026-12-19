@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>確認訂房｜飯店訂房系統（Hotel Booking System）</title>
+  <title>確認訂房｜飯店訂房系統</title>
   <link rel="stylesheet" href="/static/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/style.css">
   <script defer src="/static/js/booking.js"></script>
@@ -12,51 +12,87 @@
   {% include "nav.html" %}
   <main class="wrap stay">
     {% if error %}
-      <h1>請先查詢空房</h1>
+      <h1>無法建立此訂房條件</h1>
       <p>{{ error }}</p>
-      <a class="btn px-4" href="/#search">返回搜尋</a>
+      {% if alternatives %}
+        <section class="panel mt-3">
+          <h2>同房型其他目前可訂空房</h2>
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            {% for alt in alternatives %}
+              <a class="btn px-3" href="/booking?type_id={{ fallback_query.type_id }}&room_id={{ alt.room_id }}&check_in={{ fallback_query.check_in }}&check_out={{ fallback_query.check_out }}&guests={{ fallback_query.guests }}">
+                改訂 {{ alt.floor }} · {{ alt.room_number }} 號房
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+      <a class="btn px-4 mt-3" href="/availability">返回即時房態挑選空房</a>
     {% else %}
-      <p class="eyebrow">Hotel Booking System</p>
+      <p class="eyebrow">CONFIRM RESERVATION · PAY AT HOTEL</p>
       <h1 id="title" tabindex="-1">確認訂房</h1>
       <div class="stay-grid">
         <section class="panel">
           <h2>{{ room.type_name }}</h2>
+          <div class="assigned-room-badge mt-2">
+            <small>預定入住樓層與房號</small>
+            <strong id="selected-room-display">{{ stay.floor }} · {{ stay.room_number }} 號房</strong>
+          </div>
+
+          {% if available_rooms|length > 1 %}
+            <label class="room-switch-label mt-3">切換同房型其他空房（選填）
+              <select id="room-switcher">
+                {% for r in available_rooms %}
+                  <option value="{{ r.room_id }}" data-label="{{ r.floor }} · {{ r.room_number }} 號房" {% if r.room_id == stay.room_id %}selected{% endif %}>
+                    {{ r.floor }} · {{ r.room_number }} 號房（可訂）
+                  </option>
+                {% endfor %}
+              </select>
+            </label>
+          {% endif %}
+
           <dl>
             <dt>入住日期</dt><dd>{{ stay.arrival }}</dd>
             <dt>退房日期</dt><dd>{{ stay.departure }}</dd>
             <dt>入住人數</dt><dd>{{ stay.guests }} 人</dd>
-            <dt>每晚價格</dt><dd id="rate">NT$ {{ "{:,.2f}".format(room.base_price) }}</dd>
+            <dt>窗戶採光</dt><dd>{{ room.window_view }}</dd>
+            <dt>每晚價格</dt><dd id="rate">NT$ {{ "{:,.0f}".format(room.base_price) }}</dd>
             <dt>住宿天數</dt><dd>{{ stay.nights }} 晚</dd>
           </dl>
-          <div class="price">住宿總金額 <strong id="amount">NT$ {{ "{:,.2f}".format(room.total_price) }}</strong></div>
-          <a href="/#search" class="back">重新搜尋空房</a>
+          <div class="price">住宿總金額 <strong id="amount">NT$ {{ "{:,.0f}".format(room.total_price) }}</strong></div>
+          <p class="muted-note mt-2 mb-0" style="font-size:13px">本系統採現場付款預約制（不串接線上假金流），入住前均可至「我的訂房」隨時取消。</p>
+          <a href="/rooms/{{ stay.type_id }}" class="back">查看此房型詳細介紹</a>
         </section>
+
         <form id="guest" method="post" data-key="{{ token }}" data-csrf="{{ csrf }}">
-          <h2>房客資料</h2>
+          <h2>房客聯絡資料</h2>
           <input type="hidden" name="type_id" value="{{ stay.type_id }}">
+          <input type="hidden" name="room_id" id="room-id-input" value="{{ stay.room_id }}">
           <input type="hidden" name="check_in" value="{{ stay.arrival }}">
           <input type="hidden" name="check_out" value="{{ stay.departure }}">
           <input type="hidden" name="guests" value="{{ stay.guests }}">
           <label>姓氏<input autocomplete="family-name" name="last_name" maxlength="80" required></label>
           <label>名字<input autocomplete="given-name" name="first_name" maxlength="80" required></label>
-          <label class="wide">電子郵件<input autocomplete="email" type="email" name="email" maxlength="254" required></label>
-          <label class="wide">聯絡電話<input autocomplete="tel" type="tel" name="phone" maxlength="30" required></label>
+          <label class="wide">電子郵件（用於日後查詢與評價）<input autocomplete="email" type="email" name="email" maxlength="254" required></label>
+          <label class="wide">聯絡電話（支援 09xx 或 +886 格式，供自助查單與取消）<input autocomplete="tel" type="tel" name="phone" maxlength="30" required placeholder="例如：0912-345-678"></label>
           <p class="wide mb-0" role="alert" id="error"></p>
-          <button class="wide btn">確認訂房</button>
+          <button class="wide btn" type="submit">確認訂房（鎖定 {{ stay.floor }} · {{ stay.room_number }}）</button>
         </form>
+
         <section class="panel" id="receipt" hidden>
-          <h2>訂房明細</h2>
+          <h2>訂房成功！</h2>
           <dl>
             <dt>訂房編號</dt><dd id="reference"></dd>
-            <dt>房號</dt><dd id="number"></dd>
+            <dt>入住樓層／房號</dt><dd id="number"></dd>
             <dt>訂房狀態</dt><dd id="state"></dd>
           </dl>
-          <p>本系統已透過 PostgreSQL 交易與資料列鎖完成訂房建立（待確認 Pending；本專題不串接線上假金流），如需取消可直接於下方刪除訂單。</p>
-          <p>請另存訂房編號與下方專屬評價碼，勿與他人分享。退房完成後可至<a class="text-decoration-underline" href="/reviews#review-form" target="_blank" rel="noopener">住宿評價</a>使用。</p>
-          <code id="review-code" class="mb-3"></code>
+          <p>已完成預約鎖房（現場付款預約制）。未來隨時可憑<strong>「手機號碼＋電子郵件」</strong>至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或取消，退房後亦可直接至<a class="text-decoration-underline fw-bold" href="/reviews">住宿評價</a>評分（無需記下評價碼）。</p>
+          <details class="mb-3">
+            <summary style="cursor:pointer;font-size:13px;color:var(--muted)">展開備用評價碼（僅供舊版相容模式）</summary>
+            <code id="review-code" class="mt-2"></code>
+          </details>
           <div class="d-flex flex-column gap-2">
-            <button class="btn-outline-danger w-100" id="cancel-order-btn" type="button">取消並刪除此筆訂單</button>
-            <a class="btn w-100" href="/">返回首頁</a>
+            <button class="btn-outline-danger w-100" id="cancel-order-btn" type="button">立即取消此筆訂房</button>
+            <a class="btn w-100 text-center" href="/my-bookings">前往我的訂房</a>
           </div>
           <p id="receipt-msg" class="mt-3 mb-0" role="status"></p>
         </section>

@@ -63,7 +63,7 @@ function openDirectBooking(room, checkIn, checkOut, guests) {
   directSummary.textContent = `${checkIn} 至 ${checkOut}（${room.nights} 晚）· ${guests} 人 · 預估總額 ${money(room.total_price)} · 目前可訂 ${room.available_count} 間`;
   directPanel.hidden = false;
   directSubmit.disabled = false;
-  directPanel.scrollIntoView({behavior: "smooth", block: "start"});
+  directPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 form.addEventListener("submit", async event => {
@@ -71,25 +71,25 @@ form.addEventListener("submit", async event => {
   list.innerHTML = "";
   selection.textContent = "";
   directPanel.hidden = true;
-  mode.textContent = "分析需求與查詢空房中…";
+  mode.textContent = "語意分析與查詢空房中…";
   mode.classList.remove("rejected-title");
   notice.classList.remove("rejected-box");
-  notice.textContent = "正在執行防離題檢查並向資料庫查詢可用房型…";
+  notice.textContent = "正在結合房型內頁、採光與設施資料進行推薦…";
   submit.disabled = true;
 
   const input = {
     check_in: fields.check_in.value,
     check_out: fields.check_out.value,
     guests: fields.guests.value,
-    text: fields.text.value.trim()
+    text: fields.text.value.trim(),
   };
 
   try {
     const response = await fetch("/api/recommend", {
       method: "POST",
-      headers: {"Content-Type": "application/json", "X-CSRF-Token": form.dataset.csrf},
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": form.dataset.csrf },
       body: JSON.stringify(input),
-      signal: AbortSignal.timeout(30000)
+      signal: AbortSignal.timeout(35000),
     });
     const result = await response.json();
     if (!response.ok) {
@@ -116,7 +116,7 @@ form.addEventListener("submit", async event => {
     if (c.nightly_budget !== null) summary.push("每晚上限 " + money(c.nightly_budget));
     if (c.total_budget !== null) summary.push("總預算 " + money(c.total_budget));
     if (c.strict_budget_matched === false) summary.push("已推薦最接近替代房型");
-    summary.push(...c.preferences);
+    summary.push(...(c.preferences || []));
     selection.textContent = summary.join(" · ");
 
     for (const room of result.rooms) {
@@ -127,35 +127,37 @@ form.addEventListener("submit", async event => {
 
       const info = element("div", "", "info");
       const row = element("div", "", "d-flex justify-content-between align-items-center flex-wrap gap-2");
-      row.append(element("h3", room.type_name), element("span", "最多 " + room.capacity + " 人", "capacity"));
+      row.append(element("h3", room.type_name), element("span", `${room.floor_range || ""} · 最多 ${room.capacity} 人`, "capacity"));
       const rating = room.review_count
-        ? "★ " + Number(room.average_rating).toFixed(1) + " ／ 5 · " + room.review_count + " 則評價"
+        ? `★ ${Number(room.average_rating).toFixed(1)} ／ 5 · ${room.review_count} 則評價`
         : "尚無評價";
       const price = element("div", "", "price");
       price.append(element("strong", money(room.base_price)), " ／ 晚");
-      const total = element("div", room.nights + " 晚預估 " + money(room.total_price) + " · 可訂 " + room.available_count + " 間", "total");
+      const total = element("div", `${room.nights} 晚預估 ${money(room.total_price)} · 可訂 ${room.available_count} 間`, "total");
 
-      const directBtn = element("button", "直接在此訂房", "btn");
+      const btnRow = element("div", "", "d-flex gap-2");
+      const directBtn = element("button", "直接在此訂房", "btn flex-grow-1");
       directBtn.type = "button";
       directBtn.onclick = () => openDirectBooking(room, resolvedCheckIn, resolvedCheckOut, c.guests);
+      const detailLink = element("a", "詳細介紹", "btn-outline-pine text-center");
+      detailLink.href = `/rooms/${room.type_id}`;
+      btnRow.append(directBtn, detailLink);
 
       info.append(
         row,
-        element("p", room.description ?? ""),
+        element("p", room.window_view ? `窗戶採光：${room.window_view}` : (room.description ?? ""), "spec-line"),
         element("strong", rating, "score"),
         element("p", room.reason, "why"),
         price,
         total,
-        directBtn
+        btnRow,
       );
       card.append(img, info);
       list.append(card);
     }
 
-    if (!result.rooms.length) {
-      notice.textContent += " 查無符合條件的空房，請調整日期、人數或預算。";
-    }
-    mode.scrollIntoView({block: "nearest"});
+    if (!result.rooms.length) notice.textContent += " 查無符合條件的空房，請調整日期。";
+    mode.scrollIntoView({ block: "nearest" });
   } catch {
     mode.textContent = "暫時無法推薦";
     notice.textContent = "查詢未完成，請稍後重試。";
@@ -168,7 +170,7 @@ directForm.addEventListener("submit", async event => {
   event.preventDefault();
   directError.textContent = "";
   directSubmit.disabled = true;
-  directSubmit.textContent = "正在鎖房並建立訂單…";
+  directSubmit.textContent = "正在鎖房並建立預約…";
 
   const payload = {
     type_id: directForm.elements.type_id.value,
@@ -178,7 +180,7 @@ directForm.addEventListener("submit", async event => {
     last_name: directForm.elements.last_name.value.trim(),
     first_name: directForm.elements.first_name.value.trim(),
     email: directForm.elements.email.value.trim(),
-    phone: directForm.elements.phone.value.trim()
+    phone: directForm.elements.phone.value.trim(),
   };
 
   try {
@@ -187,18 +189,14 @@ directForm.addEventListener("submit", async event => {
       headers: {
         "Content-Type": "application/json",
         "X-CSRF-Token": form.dataset.csrf,
-        "Idempotency-Key": directForm.dataset.idempotencyKey
+        "Idempotency-Key": directForm.dataset.idempotencyKey,
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
     const body = await response.json();
     if (!response.ok) {
       directError.textContent = body.message || "訂房失敗，請檢查欄位後再試。";
-      if (response.status === 400) {
-        directForm.dataset.idempotencyKey = randomHex32();
-      }
-      directSubmit.disabled = false;
-      directSubmit.textContent = "確認立即訂房（後端鎖房＋重算價格）";
+      if (response.status === 400) directForm.dataset.idempotencyKey = randomHex32();
       return;
     }
 
@@ -207,36 +205,34 @@ directForm.addEventListener("submit", async event => {
     receiptDl.innerHTML = "";
     const pairs = [
       ["訂房編號", body.reservation_id],
-      ["房型 / 房號", `${body.type_name} · ${body.room_number} 號房`],
-      ["入住 / 退房", `${body.check_in} 至 ${body.check_out}（${body.nights} 晚）`],
+      ["入住樓層／房號", `${body.type_name} · ${body.floor} · ${body.room_number} 號房`],
+      ["入住／退房", `${body.check_in} 至 ${body.check_out}（${body.nights} 晚）`],
       ["住宿總金額", money(body.total_price)],
-      ["訂單狀態", body.status],
-      ["專屬評價碼（退房後使用）", body.review_code]
+      ["訂單狀態", `${body.status}（現場付款預約制）`],
     ];
-    for (const [k, v] of pairs) {
-      receiptDl.append(element("dt", k), element("dd", String(v)));
-    }
+    for (const [k, v] of pairs) receiptDl.append(element("dt", k), element("dd", String(v)));
     cancelOrderBtn.hidden = false;
     cancelOrderBtn.disabled = false;
     receiptMsg.textContent = "";
     receipt.hidden = false;
-    receipt.scrollIntoView({behavior: "smooth", block: "start"});
+    receipt.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch {
-    directError.textContent = "連線中斷，請稍後再試。";
+    directError.textContent = "連線中斷，請先至「我的訂房」確認是否已成立。";
   } finally {
     directSubmit.disabled = false;
-    directSubmit.textContent = "確認立即訂房（後端鎖房＋重算價格）";
+    directSubmit.textContent = "確認立即訂房（現場付款預約制）";
   }
 });
 
 cancelOrderBtn.addEventListener("click", async () => {
   if (!currentReservationId || cancelOrderBtn.disabled) return;
-  if (!confirm("確定取消並刪除此筆未付款訂單？房間將立即釋放。")) return;
+  if (!confirm("確定取消此筆訂房？房間將立即釋放。")) return;
   cancelOrderBtn.disabled = true;
   try {
-    const res = await fetch("/api/reservations/" + currentReservationId, {
-      method: "DELETE",
-      headers: {"X-CSRF-Token": form.dataset.csrf}
+    const res = await fetch(`/api/reservations/${currentReservationId}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": form.dataset.csrf },
+      body: JSON.stringify({}),
     });
     const body = await res.json();
     receiptMsg.textContent = body.message || "處理完成。";

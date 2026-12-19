@@ -1,10 +1,10 @@
--- 在 hotel_booking 執行整份檔案。日期以首次匯入當天為準。
+-- 豪華訂房系統 V3.0 種子資料（7 實體 8 表 · 動態台北日期 · 真實格式台灣測試電話）
+-- 在 hotel_booking 執行整份檔案。
 BEGIN;
 SET LOCAL search_path = public;
 SET LOCAL TIME ZONE 'Asia/Taipei';
 
--- 固定檢查與寫入的順序，避免兩個視窗同時匯入。
-LOCK TABLE room_types, rooms, guests, reservations, payments, reviews
+LOCK TABLE room_types, amenities, room_type_amenities, rooms, room_schedules, guests, reservations, reviews
     IN SHARE ROW EXCLUSIVE MODE;
 
 DO $seed$
@@ -12,58 +12,158 @@ DECLARE
     guest_count integer;
     inserted_count integer;
 BEGIN
-    -- 專用信箱為批次識別，跨日重跑也不重新產生訂單。
     SELECT count(*) INTO guest_count FROM guests
     WHERE email LIKE 'hb4-%@example.invalid';
     IF guest_count = 25 AND (
         SELECT count(DISTINCT email) FROM guests
         WHERE email ~ '^hb4-(0[1-9]|1[0-9]|2[0-5])@example[.]invalid$'
     ) = 25 THEN
-        RAISE NOTICE '已找到本批 25 個測試信箱，略過匯入。請執行 verify.sql 核對資料。';
+        RAISE NOTICE '已找到本批 25 個測試信箱，略過匯入。';
         RETURN;
     ELSIF guest_count > 0 THEN
         RAISE EXCEPTION '測試信箱有衝突或資料不完整，請先核對 guests。';
     END IF;
 
-    -- 房型名稱沒有唯一限制，遇到既有同名房型時停止，避免錯誤配對。
-    IF EXISTS (SELECT FROM room_types WHERE type_name IN
-        ('標準單人房','豪華雙人房','尊爵雙人房','豪華四人房','總統套房')) THEN
-        RAISE EXCEPTION '已有同名房型，請先核對 room_types。';
-    END IF;
+    -- 1. 5 種房型（含豐富內頁規格：坪數、床型、樓層、窗戶景觀、採光與詳細介紹）
+    INSERT INTO room_types (
+        type_name, description, base_price, capacity,
+        area_sqm, bed_config, floor_range, window_view, lighting_note, detailed_intro
+    ) VALUES
+        (
+            '標準單人房',
+            '單人床搭配明亮書桌與閱讀燈，適合出差或獨自旅行。',
+            1800, 1, 18, '加大單人床 (120×200 cm)', '2F',
+            '朝東靜巷對外窗（附雙層隔音與遮光簾）',
+            '上午自然採光充足，窗前設有護眼閱讀燈與寬敞書桌。',
+            '專為商務出差與獨旅設計的靜謐空間。每間皆配置獨立對外窗、雙層氣密隔音窗框與全室高速免費 Wi-Fi，書桌區備有充足插座與柔和檯燈，兼顧專注辦公與安穩睡眠。'
+        ),
+        (
+            '豪華雙人房',
+            '配有雙人床、窗邊沙發與獨立淋浴間，適合兩人輕鬆度假。',
+            2500, 2, 26, '標準雙人床 (160×200 cm)', '3F',
+            '大面寬景觀窗戶（自然採光佳、城市綠蔭視野）',
+            '全天候明亮通透，大片對外窗搭配透光紗簾與遮光布簾。',
+            '三樓溫馨寬敞的雙人空間，最大特色為整排明亮窗戶與窗邊休憩沙發，白天可享受充沛自然陽光閱讀品茶，夜晚拉上遮光簾即安靜放鬆。衛浴採乾濕分離獨立淋浴設計。'
+        ),
+        (
+            '尊爵雙人房',
+            '高樓層景觀房，設有加大雙人床、景觀浴缸與雙人休憩區。',
+            3500, 2, 34, '加大雙人床 (180×200 cm)', '4F',
+            '高樓層整面大片落地窗（開闊市景與夜景）',
+            '高透光雙面採光格局，自然光極為充沛，夕陽與夜景一覽無遺。',
+            '位於四樓高樓層的旗艦雙人房型，採用高透光整面落地玻璃窗與雙層氣密隔音設計，讓陽光柔和灑落於加大雙人床與窗邊景觀浴缸旁。極適合紀念日渡假或重視採光視野的旅客。'
+        ),
+        (
+            '豪華四人房',
+            '兩張雙人床搭配寬敞收納空間與共享餐桌，方便親友同遊。',
+            4500, 4, 42, '兩張標準雙人床 (160×200 cm ×2)', '5F',
+            '雙面採光寬幅窗戶（遠眺都會天際線）',
+            '明亮寬闊、對流順暢，白天幾乎不需開燈即可閱讀用餐。',
+            '專為親子家庭與好友團體打造的 42 平方公尺寬敞空間，設有共享四人餐桌、大容量行李收納櫃與雙面大窗，搭配雙層隔音與乾濕分離衛浴，多人入住依舊舒適不擁擠。'
+        ),
+        (
+            '總統套房',
+            '設有兩間臥室、獨立客廳與私人露台，可欣賞城市夜景。',
+            8800, 4, 78, '兩間獨立主臥（各含加大雙人床）', '6F',
+            '270 度全景高透光落地窗＋私人景觀露台',
+            '全館最佳高透光與通透度，三面自然採光並直通戶外景觀露台。',
+            '頂樓六樓獨享的 78 平方公尺頂級套房，擁有兩間獨立隔音臥室、氣派起居客廳、餐桌吧台與私人露台。270 度大片落地玻璃窗帶來極致高透光視野，白天俯瞰城市、夜晚飽覽燈海。'
+        );
 
-    INSERT INTO room_types (type_name, description, base_price, capacity) VALUES
-        ('標準單人房','單人床搭配明亮書桌與閱讀燈，適合出差或獨自旅行。',1800,1),
-        ('豪華雙人房','配有雙人床、窗邊沙發與獨立淋浴間，適合兩人輕鬆度假。',2500,2),
-        ('尊爵雙人房','高樓層景觀房，設有加大雙人床、景觀浴缸與雙人休憩區。',3500,2),
-        ('豪華四人房','兩張雙人床搭配寬敞收納空間與共享餐桌，方便親友同遊。',4500,4),
-        ('總統套房','設有兩間臥室、獨立客廳與私人露台，可欣賞城市夜景。',8800,4);
+    -- 2. 12 項正規化設施字典（4 大分類）
+    INSERT INTO amenities (name, category, description) VALUES
+        ('大片落地窗', '採光與景觀', '整面落地玻璃窗設計，開闊視野無遮蔽。'),
+        ('高自然採光', '採光與景觀', '白天日照充沛、室內明亮通透。'),
+        ('高樓層夜景', '採光與景觀', '中高樓層可遠眺都會天際線與夜晚燈海。'),
+        ('私人景觀露台', '採光與景觀', '獨立戶外露台，適合晨間咖啡與夜賞城市。'),
+        ('景觀浴缸', '衛浴與休憩', '臨窗獨立深泡浴缸，兼顧隱私與景觀。'),
+        ('乾濕分離淋浴', '衛浴與休憩', '獨立玻璃淋浴間，保持衛浴乾爽防滑。'),
+        ('窗邊休憩沙發', '衛浴與休憩', '緊鄰大窗的舒適沙發區，適合閱讀或品茶。'),
+        ('獨立工作書桌', '商務與連線', '寬敞書桌搭配護眼檯燈與多組插座。'),
+        ('高速免費 Wi-Fi', '商務與連線', '全房型光纖無線網路，穩定支援遠端會議。'),
+        ('雙層氣密隔音', '商務與連線', '雙層中空玻璃窗框，顯著隔絕街道噪音。'),
+        ('共享餐桌區', '家庭與空間', '寬大四人以上餐桌，方便外帶餐點與聚會。'),
+        ('獨立起居客廳', '家庭與空間', '臥室與客廳分區，兼顧多人同行與個人隱私。');
 
-    -- 以名稱查回自動產生的房型編號。既有房號若衝突，唯一限制會中止整筆交易。
-    INSERT INTO rooms (room_number, type_id, current_status)
-    SELECT v.num, t.type_id, v.state
+    -- 3. 多對多房型設施關聯（31 筆）
+    INSERT INTO room_type_amenities (type_id, amenity_id)
+    SELECT t.type_id, a.amenity_id
     FROM (VALUES
-        ('201','標準單人房','Available'),
-        ('202','標準單人房','Cleaning'),
-        ('203','標準單人房','Available'),
-        ('301','豪華雙人房','Available'),
-        ('302','豪華雙人房','Available'),
-        ('303','豪華雙人房','Maintenance'),
-        ('401','尊爵雙人房','Available'),
-        ('402','尊爵雙人房','Available'),
-        ('403','尊爵雙人房','Cleaning'),
-        ('501','豪華四人房','Available'),
-        ('502','豪華四人房','Available'),
-        ('503','豪華四人房','Available'),
-        ('601','總統套房','Available'),
-        ('602','總統套房','Maintenance')
-    ) AS v(num, name, state)
+        -- 標準單人房 (5)
+        ('標準單人房','高自然採光'),
+        ('標準單人房','乾濕分離淋浴'),
+        ('標準單人房','獨立工作書桌'),
+        ('標準單人房','高速免費 Wi-Fi'),
+        ('標準單人房','雙層氣密隔音'),
+        -- 豪華雙人房 (6)
+        ('豪華雙人房','高自然採光'),
+        ('豪華雙人房','乾濕分離淋浴'),
+        ('豪華雙人房','窗邊休憩沙發'),
+        ('豪華雙人房','獨立工作書桌'),
+        ('豪華雙人房','高速免費 Wi-Fi'),
+        ('豪華雙人房','雙層氣密隔音'),
+        -- 尊爵雙人房 (7)
+        ('尊爵雙人房','大片落地窗'),
+        ('尊爵雙人房','高自然採光'),
+        ('尊爵雙人房','高樓層夜景'),
+        ('尊爵雙人房','景觀浴缸'),
+        ('尊爵雙人房','窗邊休憩沙發'),
+        ('尊爵雙人房','高速免費 Wi-Fi'),
+        ('尊爵雙人房','雙層氣密隔音'),
+        -- 豪華四人房 (6)
+        ('豪華四人房','高自然採光'),
+        ('豪華四人房','高樓層夜景'),
+        ('豪華四人房','乾濕分離淋浴'),
+        ('豪華四人房','高速免費 Wi-Fi'),
+        ('豪華四人房','雙層氣密隔音'),
+        ('豪華四人房','共享餐桌區'),
+        -- 總統套房 (8)
+        ('總統套房','大片落地窗'),
+        ('總統套房','高自然採光'),
+        ('總統套房','高樓層夜景'),
+        ('總統套房','私人景觀露台'),
+        ('總統套房','景觀浴缸'),
+        ('總統套房','高速免費 Wi-Fi'),
+        ('總統套房','雙層氣密隔音'),
+        ('總統套房','獨立起居客廳')
+    ) AS v(tname, aname)
+    JOIN room_types t ON t.type_name = v.tname
+    JOIN amenities a ON a.name = v.aname;
+    GET DIAGNOSTICS inserted_count = ROW_COUNT;
+    IF inserted_count <> 32 THEN RAISE EXCEPTION '房型設施關聯筆數異常：%', inserted_count; END IF;
+
+    -- 4. 14 間實體客房（移除靜態清潔／維修鎖死，統一交由 room_schedules 管理）
+    INSERT INTO rooms (room_number, type_id, is_active)
+    SELECT v.num, t.type_id, TRUE
+    FROM (VALUES
+        ('201','標準單人房'), ('202','標準單人房'), ('203','標準單人房'),
+        ('301','豪華雙人房'), ('302','豪華雙人房'), ('303','豪華雙人房'),
+        ('401','尊爵雙人房'), ('402','尊爵雙人房'), ('403','尊爵雙人房'),
+        ('501','豪華四人房'), ('502','豪華四人房'), ('503','豪華四人房'),
+        ('601','總統套房'),   ('602','總統套房')
+    ) AS v(num, name)
     JOIN room_types t ON t.type_name = v.name;
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
     IF inserted_count <> 14 THEN RAISE EXCEPTION '房間筆數異常'; END IF;
 
-    -- 以下姓名均為虛構，使用保留網域與模擬電話，證件欄位留空。
+    -- 5. 6 筆具起訖日期之動態清潔／維修排程（未來區間外仍可正常預訂！）
+    INSERT INTO room_schedules (room_id, block_type, start_date, end_date, reason)
+    SELECT r.room_id, v.btype, CURRENT_DATE + v.sd, CURRENT_DATE + v.ed, v.why
+    FROM (VALUES
+        ('202','Cleaning',    0,  1, '退房深度清潔與床品換洗'),
+        ('403','Cleaning',    0,  1, '高樓層落地窗潔淨保養'),
+        ('303','Maintenance', 0,  2, '空調濾網與溫控模組檢修'),
+        ('602','Maintenance', 0,  3, '露台排水與景觀燈具維護'),
+        ('203','Maintenance',15, 17, '排程油漆翻新與隔音條更換'),
+        ('503','Cleaning',   20, 21, '定期地毯蒸氣殺菌清潔')
+    ) AS v(num, btype, sd, ed, why)
+    JOIN rooms r ON r.room_number = v.num;
+    GET DIAGNOSTICS inserted_count = ROW_COUNT;
+    IF inserted_count <> 6 THEN RAISE EXCEPTION '房務排程筆數異常'; END IF;
+
+    -- 6. 25 位虛構房客（使用台灣保留測試號段 0900-000-001 ~ 0900-000-025）
     INSERT INTO guests (first_name, last_name, email, phone)
-    SELECT v.given, v.family, 'hb4-' || v.code || '@example.invalid', 'TEST-PHONE-' || v.code
+    SELECT v.given, v.family, 'hb4-' || v.code || '@example.invalid', '0900-000-0' || v.code
     FROM (VALUES
         ('01','星禾','林'), ('02','晴嵐','陳'), ('03','沐川','黃'),
         ('04','知夏','張'), ('05','雲澄','吳'), ('06','映海','周'),
@@ -76,111 +176,109 @@ BEGIN
         ('25','靜宜','高')
     ) AS v(code, given, family);
 
-    -- 日期偏移量單位為天。涵蓋過去 60 天已完成訂單（22 筆）、當日入住（2 筆）、未來預訂（3 筆）與取消（1 筆）。
-    -- 所有非 Cancelled 訂單於同房號均採半開區間 [check_in, check_out)，嚴格零重疊。
+    -- 7. 30 筆訂房（23 Completed、6 Confirmed [含 2 筆當日入住 + 4 筆未來可取消]、1 Cancelled）
+    -- 房客 01（0900-000-001 / hb4-01@example.invalid）同時擁有：
+    --   (a) 1 筆已完成且已評價訂單（201, -27..-25）
+    --   (b) 1 筆已完成但「待評價」訂單（203, -10..-8）→ 供多筆評價選單實測！
+    --   (c) 1 筆未來 Confirmed 訂單（401, +18..+20）→ 供「我的訂房」取消實測！
     INSERT INTO reservations
-        (guest_id, room_id, check_in_date, check_out_date, total_price, status, created_at)
+        (guest_id, room_id, check_in_date, check_out_date, total_price, status, guest_count, created_at, cancelled_at)
     SELECT g.guest_id, r.room_id, CURRENT_DATE + v.arrival, CURRENT_DATE + v.departure,
-           (v.departure - v.arrival) * t.base_price, v.state,
-           CURRENT_DATE + v.booked + TIME '10:00'
+           (v.departure - v.arrival) * t.base_price, v.state, v.gcnt,
+           CURRENT_DATE + v.booked + TIME '10:00',
+           CASE WHEN v.state = 'Cancelled' THEN CURRENT_DATE + v.booked + INTERVAL '4 hours' END
     FROM (VALUES
-        -- 標準單人房 (2F, NT$1,800) — 4 Completed
-        ('01','201',-55,-53,-60,'Completed'),
-        ('02','203',-44,-41,-50,'Completed'),
-        ('03','201',-28,-26,-34,'Completed'),
-        ('04','203',-12,-10,-19,'Completed'),
-        -- 豪華雙人房 (3F, NT$2,500) — 5 Completed
-        ('05','301',-52,-50,-59,'Completed'),
-        ('06','302',-40,-37,-47,'Completed'),
-        ('07','301',-25,-23,-31,'Completed'),
-        ('08','302',-16,-14,-22,'Completed'),
-        ('09','301', -6, -4,-13,'Completed'),
-        -- 尊爵雙人房 (4F, NT$3,500) — 5 Completed
-        ('10','401',-50,-48,-57,'Completed'),
-        ('11','402',-36,-34,-42,'Completed'),
-        ('12','401',-23,-20,-29,'Completed'),
-        ('13','402',-15,-13,-21,'Completed'),
-        ('14','401', -5, -3,-12,'Completed'),
-        -- 豪華四人房 (5F, NT$4,500) — 4 Completed
-        ('15','501',-47,-45,-54,'Completed'),
-        ('16','502',-31,-28,-38,'Completed'),
-        ('17','503',-19,-17,-26,'Completed'),
-        ('18','502', -8, -6,-15,'Completed'),
-        -- 總統套房 (6F, NT$8,800) — 4 Completed
-        ('19','601',-46,-44,-53,'Completed'),
-        ('20','601',-30,-29,-37,'Completed'),
-        ('21','601',-14,-12,-21,'Completed'),
-        ('22','601', -4, -2,-10,'Completed'),
-        -- 當日入住中（2 筆，用於房態圖即時標示藍色已預訂）
-        ('23','301', -1,  2, -6,'Confirmed'),
-        ('24','501',  0,  2, -4,'Confirmed'),
-        -- 未來有效訂單（3 筆，含回訪房客 06、08）與取消（1 筆，房客 10）
-        ('25','201',  3,  5, -5,'Confirmed'),
-        ('06','302',  7, 10, -5,'Confirmed'),
-        ('08','402', 12, 14, -3,'Pending'),
-        ('10','301', 25, 26, -1,'Cancelled')
-    ) AS v(code, num, arrival, departure, booked, state)
+        -- 標準單人房 (2F, NT$1,800)
+        ('01','201',-27,-25,-34,'Completed',1),
+        ('01','203',-10, -8,-16,'Completed',1),
+        ('02','203',-44,-41,-50,'Completed',1),
+        ('03','201',-18,-16,-24,'Completed',1),
+        ('04','203',-14,-12,-20,'Completed',1),
+        -- 豪華雙人房 (3F, NT$2,500)
+        ('05','301',-52,-50,-59,'Completed',2),
+        ('06','302',-40,-37,-47,'Completed',2),
+        ('07','301',-25,-23,-31,'Completed',2),
+        ('08','302',-16,-14,-22,'Completed',2),
+        ('09','301', -6, -4,-13,'Completed',2),
+        -- 尊爵雙人房 (4F, NT$3,500)
+        ('10','401',-50,-48,-57,'Completed',2),
+        ('11','402',-36,-34,-42,'Completed',2),
+        ('12','401',-23,-20,-29,'Completed',2),
+        ('13','402',-15,-13,-21,'Completed',2),
+        ('14','401', -5, -3,-12,'Completed',2),
+        -- 豪華四人房 (5F, NT$4,500)
+        ('15','501',-47,-45,-54,'Completed',4),
+        ('16','502',-31,-28,-38,'Completed',3),
+        ('17','503',-19,-17,-26,'Completed',4),
+        ('18','502', -8, -6,-15,'Completed',4),
+        -- 總統套房 (6F, NT$8,800)
+        ('19','601',-46,-44,-53,'Completed',4),
+        ('20','601',-30,-29,-37,'Completed',2),
+        ('21','601',-14,-12,-21,'Completed',4),
+        ('22','601', -4, -2,-10,'Completed',3),
+        -- 當日入住中（2 筆）
+        ('23','301', -1,  2, -6,'Confirmed',2),
+        ('24','501',  0,  2, -4,'Confirmed',4),
+        -- 未來可取消訂單（4 筆）+ 1 筆已取消
+        ('25','201',  3,  5, -5,'Confirmed',1),
+        ('06','302',  7, 10, -5,'Confirmed',2),
+        ('08','402', 12, 14, -3,'Confirmed',2),
+        ('01','401', 18, 20, -1,'Confirmed',2),
+        ('10','301', 25, 26, -1,'Cancelled',2)
+    ) AS v(code, num, arrival, departure, booked, state, gcnt)
     JOIN guests g ON g.email = 'hb4-' || v.code || '@example.invalid'
     JOIN rooms r ON r.room_number = v.num
     JOIN room_types t ON t.type_id = r.type_id;
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
-    IF inserted_count <> 28 THEN RAISE EXCEPTION '訂房筆數異常'; END IF;
+    IF inserted_count <> 30 THEN RAISE EXCEPTION '訂房筆數異常：%', inserted_count; END IF;
 
+    -- 8. 雙表重疊防護檢核
     IF EXISTS (
         SELECT FROM reservations a JOIN reservations b
           ON a.room_id = b.room_id AND a.reservation_id < b.reservation_id
-        JOIN guests g ON g.guest_id = a.guest_id
-        WHERE g.email LIKE 'hb4-%@example.invalid'
-          AND a.status <> 'Cancelled' AND b.status <> 'Cancelled'
+        WHERE a.status <> 'Cancelled' AND b.status <> 'Cancelled'
           AND a.check_in_date < b.check_out_date AND b.check_in_date < a.check_out_date
     ) THEN RAISE EXCEPTION '同房有效訂單日期重疊'; END IF;
 
-    -- 22 筆退房結清、4 筆預付確認、1 筆待付；取消訂單不建立付款。
-    INSERT INTO payments (reservation_id, amount, payment_method, payment_status, payment_date)
-    SELECT b.reservation_id, b.total_price,
-           CASE WHEN b.status = 'Completed' AND (b.reservation_id % 2 = 0) THEN 'Cash'
-                WHEN b.status = 'Completed' THEN 'CreditCard'
-                WHEN b.status = 'Pending' THEN 'BankTransfer' ELSE 'CreditCard' END,
-           CASE WHEN b.status = 'Pending' THEN 'Pending' ELSE 'Paid' END,
-           CASE WHEN b.status = 'Completed' THEN b.check_out_date + TIME '11:00'
-                WHEN b.status = 'Confirmed' THEN b.created_at + INTERVAL '10 minutes' END
-    FROM reservations b JOIN guests g USING (guest_id)
-    WHERE g.email LIKE 'hb4-%@example.invalid' AND b.status <> 'Cancelled';
-    GET DIAGNOSTICS inserted_count = ROW_COUNT;
-    IF inserted_count <> 27 THEN RAISE EXCEPTION '付款筆數異常'; END IF;
+    IF EXISTS (
+        SELECT FROM reservations b JOIN room_schedules sc ON sc.room_id = b.room_id
+        WHERE b.status <> 'Cancelled'
+          AND b.check_in_date < sc.end_date AND sc.start_date < b.check_out_date
+    ) THEN RAISE EXCEPTION '訂單與房務排程日期重疊'; END IF;
 
-    -- 22 則真實感住宿評價（每種房型 4 至 5 則，均於完成住宿隔日留評）。
+    -- 9. 22 則真實住宿評價（房客 01 的 -10..-8 訂單刻意保留待評）
     INSERT INTO reviews (reservation_id, rating, comment, created_at)
     SELECT b.reservation_id, v.stars, v.body, b.check_out_date + 1 + TIME '15:00'
     FROM (VALUES
-        ('01',4,'書桌夠大，晚上整理簡報很方便，若床頭多一個插座會更好。'),
-        ('02',5,'出差連續住三晚很安靜，採光與閱讀燈亮度都讓人滿意。'),
-        ('03',4,'單人空間設計俐落，浴室水壓充足，性價比很高。'),
-        ('04',3,'地點方便且價格實惠，但靠近電梯口偶爾會聽見腳步聲。'),
-        ('05',5,'窗邊沙發非常舒服，兩個人坐著喝茶聊天剛剛好。'),
-        ('06',4,'房內整潔度很好，衣櫃空間夠放兩個大行李箱。'),
-        ('07',5,'床墊軟硬適中睡得超好，下次來台北還會優先回住！'),
-        ('08',4,'淋浴間乾濕分離做得不錯，空調風向也很柔和。'),
-        ('09',5,'櫃檯服務親切，入住與退房流程快速，整體體驗極佳。'),
-        ('10',5,'高樓層視野遼闊，景觀浴缸泡澡看夜景真的很療癒。'),
-        ('11',4,'加大雙人床非常寬敞，休憩區適合晚上小酌放鬆。'),
-        ('12',4,'夜景漂亮、備品齊全，唯獨浴缸放水速度稍微偏慢。'),
-        ('13',5,'紀念日入住非常驚喜，隔音極佳完全不受外面干擾。'),
-        ('14',4,'雙人沙發很舒適，若能增加更多掛衣勾會更貼心。'),
-        ('15',3,'四個人的行李都放得下，但尖峰時段走廊聲音略明顯。'),
-        ('16',4,'共享餐桌很實用，家人買宵夜回來聚在一起吃很方便。'),
-        ('17',5,'帶長輩跟小孩都很滿意，兩張雙人床寬敞且清潔徹底。'),
-        ('18',4,'收納櫃設計豐富，四個人住兩晚也不覺得擁擠。'),
-        ('19',5,'露台視野無敵，兩間臥室讓全家大小都能各自好好休息。'),
-        ('20',5,'獨立客廳氣派又溫馨，夜景一覽無遺，值得特別的日子體驗。'),
-        ('21',4,'整體硬體維護得不錯，餐桌與沙發區很適合小型聚會。'),
-        ('22',5,'服務細節無可挑剔，私人露台看城市燈光令人難忘。')
-    ) AS v(code, stars, body)
+        ('01','201',4,'書桌夠大，晚上整理簡報很方便，採光明亮若多一個床頭插座會更好。'),
+        ('02','203',5,'出差連續住三晚非常安靜，氣密窗隔音與閱讀燈亮度都讓人滿意。'),
+        ('03','201',4,'單人空間設計俐落，浴室水壓充足，高速 Wi-Fi 開會完全不卡。'),
+        ('04','203',3,'地點方便且價格實惠，靠近電梯口偶爾會聽見腳步聲。'),
+        ('05','301',5,'窗邊沙發非常舒服，整排窗戶白天採光極好，兩個人喝茶聊天剛剛好。'),
+        ('06','302',4,'房內整潔度很好，遮光簾效果佳，衣櫃空間夠放兩個大行李箱。'),
+        ('07','301',5,'床墊軟硬適中睡得超好，自然光透進房間的感覺很舒服！'),
+        ('08','302',4,'淋浴間乾濕分離做得不錯，空調風向也很柔和。'),
+        ('09','301',5,'櫃檯服務親切，入住與退房流程快速，整體體驗極佳。'),
+        ('10','401',5,'高樓層整面落地窗視野遼闊，高透光格局搭配景觀浴缸看夜景超療癒。'),
+        ('11','402',4,'加大雙人床非常寬敞，落地窗旁的雙人休憩區適合晚上小酌放鬆。'),
+        ('12','401',4,'夜景漂亮、雙層隔音很安靜，唯獨浴缸放水速度稍微偏慢。'),
+        ('13','402',5,'紀念日入住非常驚喜，採光極佳完全像住在陽光玻璃屋一樣。'),
+        ('14','401',4,'沙發很舒適，若能增加更多掛衣勾會更貼心。'),
+        ('15','501',3,'四個人的行李都放得下，雙面採光很棒，但尖峰時段走廊聲音略明顯。'),
+        ('16','502',4,'共享餐桌很實用，家人買宵夜回來聚在一起吃很方便。'),
+        ('17','503',5,'帶長輩跟小孩都很滿意，兩張雙人床寬敞且清潔徹底。'),
+        ('18','502',4,'收納櫃設計豐富，四個人住兩晚也不覺得擁擠。'),
+        ('19','601',5,'270 度落地窗與私人露台視野無敵，兩間臥室讓全家人各自好好休息。'),
+        ('20','601',5,'獨立客廳氣派又溫馨，高透光採光極致，夜景一覽無遺。'),
+        ('21','601',4,'整體硬體維護得不錯，餐桌與沙發區很適合小型聚會。'),
+        ('22','601',5,'服務細節無可挑剔，私人露台看城市燈光令人難忘。')
+    ) AS v(code, rnum, stars, body)
     JOIN guests g ON g.email = 'hb4-' || v.code || '@example.invalid'
-    JOIN reservations b ON b.guest_id = g.guest_id
+    JOIN rooms r ON r.room_number = v.rnum
+    JOIN reservations b ON b.guest_id = g.guest_id AND b.room_id = r.room_id
     WHERE b.status = 'Completed' AND b.check_out_date < CURRENT_DATE;
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
-    IF inserted_count <> 22 THEN RAISE EXCEPTION '評價筆數異常'; END IF;
+    IF inserted_count <> 22 THEN RAISE EXCEPTION '評價筆數異常：%', inserted_count; END IF;
 END;
 $seed$;
 

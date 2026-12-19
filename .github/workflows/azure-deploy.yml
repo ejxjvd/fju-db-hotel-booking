@@ -1,8 +1,5 @@
-# GitHub Actions 自動部署至 Azure App Service (Linux / Python 3.12)
-# 請先於 Azure Portal「部署中心」下載 Publish Profile，並在 GitHub Repo
-# Settings -> Secrets and variables -> Actions 新增 Secret:
-#   AZURE_WEBAPP_PUBLISH_PROFILE
-name: Deploy Hotel Booking to Azure Web App
+# GitHub Actions 自動測試（含真實 PostgreSQL 17 併發測試）與 Azure App Service 部署
+name: Deploy Hotel Booking V3 to Azure Web App
 
 on:
   push:
@@ -16,6 +13,20 @@ env:
 jobs:
   test-and-deploy:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: hotel_booking_test
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,14 +42,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Syntax check & offline unit tests
+      - name: Syntax check & Red-Capable tests (with real PG 17)
+        env:
+          TEST_DATABASE_URL: postgresql://ci_user:ci_password@127.0.0.1:5432/hotel_booking_test
         run: |
-          python -m py_compile app.py db.py payments.py reviews.py recommendations.py stay.py settings.py expire_pending.py review_admin.py
-          python -B -m unittest discover -s tests -v
+          python -m compileall -q app.py db.py reviews.py stay.py settings.py expire_pending.py review_admin.py domain application infrastructure presentation
+          python -B -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Package application (exclude report drafts & dev artifacts)
         run: |
-          zip -r release.zip . -x ".git/*" ".github/*" ".venv/*" "report/*" "docs/site/*" "tests/*" "*.env*"
+          zip -r release.zip . -x ".git/*" ".github/*" ".venv/*" "report/*" "docs/site/*" "tests/*" "*.env*" "*.PublishSettings"
 
       - name: Deploy to Azure Web App
         if: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}

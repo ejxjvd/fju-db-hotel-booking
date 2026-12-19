@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ room.type_name if room else '找不到房型' }}｜飯店訂房系統</title>
+  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="/static/js/room-ui.js"></script>
+</head>
+<body>
+  {% include "nav.html" %}
+  <main class="wrap v3-page">
+    {% if not room %}
+      <h1>找不到此房型</h1>
+      <p class="intro-muted">您查詢的房型編號不存在，請返回房型總覽重新選擇。</p>
+      <a class="btn px-4 mt-2" href="/rooms">返回房型介紹</a>
+    {% else %}
+      <a href="/rooms" class="back-link">← 返回全部房型</a>
+      <section class="detail-hero mt-3">
+        <img src="/static/images/{{ room.type_id if room.type_id <= 5 else 0 }}.jpg" alt="{{ room.type_name }}空間示意" class="detail-photo">
+        <div class="panel detail-summary">
+          <p class="eyebrow">ROOM DETAIL · {{ room.floor_range }}</p>
+          <h1>{{ room.type_name }}</h1>
+          <p class="detail-price"><strong>NT$ {{ "{:,.0f}".format(room.base_price) }}</strong> ／ 晚（現場付款預約制）</p>
+          {% if room.review_count %}
+            <p class="score mb-3">★ {{ "%.1f"|format(room.average_rating) }} ／ 5 · 共 {{ room.review_count }} 則真實評價</p>
+          {% endif %}
+          <dl class="detail-specs">
+            <dt>空間坪數</dt><dd>{{ room.area_sqm }} ㎡（約 {{ (room.area_sqm * 0.3025)|round(1) }} 坪）</dd>
+            <dt>床型配置</dt><dd>{{ room.bed_config }}</dd>
+            <dt>所在樓層</dt><dd>{{ room.floor_range }}（共 {{ room.total_rooms }} 間）</dd>
+            <dt>最多入住</dt><dd>{{ room.capacity }} 人</dd>
+            <dt>窗戶景觀</dt><dd>{{ room.window_view }}</dd>
+            <dt>採光特色</dt><dd>{{ room.lighting_note }}</dd>
+          </dl>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <a class="btn flex-grow-1 text-center" href="/availability">挑選房號與立即下訂</a>
+            <a class="btn-outline-pine text-center" href="/ai-booking">問 AI 顧問</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel mt-4">
+        <h2>房型詳細介紹</h2>
+        <p class="detail-intro">{{ room.detailed_intro or room.description }}</p>
+        <p class="muted-note mb-0">💡 本頁完整規格、採光說明與以下設施標籤，皆已同步納入 <strong>AI 訂房顧問</strong> 的即時參考資料庫中。</p>
+      </section>
+
+      <section class="panel mt-4">
+        <h2>房內設施與特色（正規化 M:N 設施字典）</h2>
+        <div class="amenity-groups mt-3">
+          {% for cat, items in grouped_amenities.items() %}
+            <div class="amenity-group">
+              <h3>{{ cat }}</h3>
+              <ul>
+                {% for item in items %}
+                  <li><strong>{{ item.name }}</strong><span>{{ item.description }}</span></li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% if room.upcoming_blocks %}
+      <section class="panel mt-4">
+        <h2>近期房務保養／清潔排程</h2>
+        <p class="muted-note">僅影響下列特定房號與日期區間；區間外或同房型其他房號皆可正常預訂。</p>
+        <div class="schedule-list">
+          {% for s in room.upcoming_blocks %}
+            <div class="schedule-pill {{ 'st-cleaning' if s.block_type == 'Cleaning' else 'st-maintenance' }}">
+              <strong>{{ s.room_number }} 號房</strong> · {{ '清潔' if s.block_type == 'Cleaning' else '維修' }}（{{ s.start_date }} ～ {{ s.end_date }}）· {{ s.reason }}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="panel mt-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h2>此房型真實旅客評價（{{ room.reviews|length }} 則）</h2>
+          <a href="/reviews" class="all-reviews">前往評價頁撰寫評論 →</a>
+        </div>
+        {% if not room.reviews %}
+          <p class="muted-note mt-2 mb-0">尚無評價紀錄。</p>
+        {% else %}
+          <div class="detail-reviews mt-3">
+            {% for v in room.reviews %}
+              <article class="review-card-inline">
+                <strong class="stars-text">{{ "★" * v.rating }}{{ "☆" * (5 - v.rating) }}</strong>
+                <p class="mt-2 mb-1">{{ v.comment }}</p>
+                <small class="muted-note">匿名旅客 · {{ v.review_date }}</small>
+              </article>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
+    <span>飯店訂房系統 V3.0　·　房型介紹內頁</span>
+    <a href="/availability">前往即時房態挑房 →</a>
+  </div></footer>
+</body>
+</html>
