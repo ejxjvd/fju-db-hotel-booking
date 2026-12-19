@@ -16,7 +16,7 @@
    - 完整支援安全刪除 **`DELETE /api/reservations/<id>`**（Session + CSRF + 拒絕刪除 `Confirmed / Completed / Paid` 訂單）。
 3. **方案 B（移除假線上付款）＋ 獨立 `/ai-booking` 三層防離題**
    - 依嚴謹 Demo 原則移除前端假模擬付款與 `/payment`、`POST /api/payments` 路由（均回 `404`）；保留 `payments` 表作為帳務紀錄與營收報表來源。
-   - 預設串接 **Groq API**（`https://api.groq.com/openai/v1`，模型 `llama-3.3-70b-versatile`），相容 GitHub Models / Gemini / OpenAI；Layer 1 0 Token 攔截「解釋一元二次方程式」且原始中文絕不送入 LLM，Layer 2 JSON Mode + Pydantic `strict=True`，Layer 3 DB 二次重查。
+   - 預設串接 **Groq API**（`https://api.groq.com/openai/v1`，模型 `openai/gpt-oss-120b`；已自動對應舊 `llama-3.3-70b-versatile`），相容 GitHub Models / Gemini / OpenAI；Layer 1 0 Token 攔截「解釋一元二次方程式」且原始中文絕不送入 LLM，Layer 2 JSON Mode + Pydantic `strict=True`，Layer 3 DB 二次重查。
 4. **交付文件（`report/`）**
    - 簡報（22 頁含獨立 ER 與 Schema 頁與講者備忘稿）：`report/HotelBooking_Presentation_V3.pptx` & `.pdf`
    - 書面報告（7 章 7 圖 6 表，IEEE 雙欄 PDF）：`report/HotelBooking_Final_Report_V2.docx` & `.pdf`
@@ -28,7 +28,7 @@
 # 初始化 Azure PostgreSQL 17（互動式輸入密碼，不存檔）
 .\.venv\Scripts\python.exe scripts\init_azure_db.py
 
-# 執行 18 項離線單元測試
+# 執行 24 項離線單元測試
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 
 # 對已部署 Azure 網址執行線上冒煙測試

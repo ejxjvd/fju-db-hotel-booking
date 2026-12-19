@@ -28,7 +28,7 @@
    ```
 4. 切換到 `hotel_booking`，依序開啟並執行：
    1. `database/schema.sql`（建立 6 張資料表與 6 個 CHECK 約束）
-   2. `database/seed.sql`（載入 53 筆乾淨動態日期虛構資料）
+   2. `database/seed.sql`（載入 121 筆乾淨動態日期虛構資料，含 22 則真實評價）
    3. `database/advanced.sql`（`ALTER TABLE`、4 個索引、2 張 View、空房函式、逾期取消程序、2 個 Trigger）
    4. `database/verify.sql`（全套驗證，相容 PostgreSQL 16 / 17 / 18）
 
@@ -73,7 +73,7 @@ gunicorn --bind=0.0.0.0:8000 --workers=1 --threads=4 --timeout 60 app:app
 | `REVIEW_SIGNING_KEY` | `<64 字元隨機十六進位字串>` |
 | `LLM_API_KEY` | `<Groq API Key: gsk_...>` |
 | `LLM_BASE_URL` | `https://api.groq.com/openai/v1` |
-| `LLM_MODEL` | `llama-3.3-70b-versatile` |
+| `LLM_MODEL` | `openai/gpt-oss-120b` |
 | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `true`（部署時自動執行 `pip install`） |
 
 > **切換其他 AI 服務（零改碼）**：

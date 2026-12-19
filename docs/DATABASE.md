@@ -13,7 +13,7 @@
 - **Relational Schema Diagram**（Ch. 2 Fig. 2.8 · Ch. 7.6 轉換還原）：`report/assets/fig2_schema_diagram.png`、`report/Schema_Diagram.drawio`
   - 6 張關聯表、**完整 36 欄**、**5 條正交 FK→PK 箭頭**（零交叉，僅標示主鍵底線與外鍵箭頭；其餘約束列於下方資料字典）。
 
-## 2. 資料字典（6 表、36 欄、53 筆動態種子）
+## 2. 資料字典（6 表、36 欄、121 筆動態種子）
 
 PK 皆為 `INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY`；未標 `?` 皆為 `NOT NULL`；`M` = `NUMERIC(12,2)`、`T` = `TIMESTAMPTZ`。
 

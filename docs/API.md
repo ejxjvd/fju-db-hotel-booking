@@ -35,4 +35,4 @@
 
 ## AI 環境變數
 
-使用 OpenAI 相容介面（預設 **Groq API**）：`LLM_API_KEY`、`LLM_BASE_URL=https://api.groq.com/openai/v1`、`LLM_MODEL=llama-3.3-70b-versatile`（亦支援零改碼切換 GitHub Models / Gemini / OpenAI）。留空金鑰時自動採一般條件推薦，Layer 1 防離題攔截仍全程啟用。
+使用 OpenAI 相容介面（預設 **Groq API**）：`LLM_API_KEY`、`LLM_BASE_URL=https://api.groq.com/openai/v1`、`LLM_MODEL=openai/gpt-oss-120b`（亦支援零改碼切換 GitHub Models / Gemini / OpenAI）。留空金鑰時自動採一般條件推薦，Layer 1 防離題攔截仍全程啟用。

@@ -19,7 +19,7 @@ python -m venv .venv
 
 建立空庫 `hotel_booking`（UTF8）後，依序執行：
 1. `database/schema.sql`（6 張表、6 個 CHECK）
-2. `database/seed.sql`（53 筆動態日期種子資料）
+2. `database/seed.sql`（121 筆動態日期種子資料，含 22 則評價）
 3. `database/advanced.sql`（`guest_count`、`updated_at`、5 個 CHECK、4+1 索引、2 張 View、函式、SP、2 個 Trigger）
 4. `database/verify.sql`（全套唯讀驗證，相容 PG 16 / 17 / 18）
 
@@ -31,12 +31,12 @@ Copy-Item .env.example .env
 ```
 
 - 本機設定：`DB_HOST=localhost`、`DB_SSLMODE=prefer`、`SESSION_COOKIE_SECURE=false`。
-- AI 服務（預設 **Groq API**）：`LLM_API_KEY=<gsk_...>`、`LLM_BASE_URL=https://api.groq.com/openai/v1`、`LLM_MODEL=llama-3.3-70b-versatile`（留空金鑰時改走一般條件推薦，防離題攔截仍啟用）。
+- AI 服務（預設 **Groq API**）：`LLM_API_KEY=<gsk_...>`、`LLM_BASE_URL=https://api.groq.com/openai/v1`、`LLM_MODEL=openai/gpt-oss-120b`（留空金鑰時改走一般條件推薦，防離題攔截仍啟用）。
 
 ## 5. 啟動與測試
 
 ```powershell
 .\start.bat
-# 或執行離線單元測試（預期 18/18 OK）
+# 或執行離線單元測試（預期 24/24 OK）
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
