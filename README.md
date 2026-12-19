@@ -28,9 +28,9 @@
    - `/my-bookings` 自助查單與入住日前取消釋放房間。
    - `/reviews` 雙模式評價（手機+Email 挑選多筆 / 訂房編號+完整手機；已移除舊版評價碼，內建「一鍵帶入實測範例帳號」按鈕與 3 筆未評已完成住宿）。
    - `/ai-booking` 串接 Groq API（`openai/gpt-oss-120b`，`max_completion_tokens=1500`，自動備援 `llama-3.1-8b-instant`），`<guest_query>` 定界隔離與 0-Token 硬性攔截離題與混合注入。
-5. **最新交付文件（`report/`）**
-   - **技術報告 V3（13 頁 IEEE 雙欄，含完整 SQL / Python 逐行導讀）**：`report/HotelBooking_Final_Report_V3.pdf` & `.docx`
-   - **詳細簡報 V4（28 頁，含 9 頁真實程式碼剖析與講者備忘稿）**：`report/HotelBooking_Presentation_V4.pdf` & `.pptx`
+5. **最新交付文件（`report/` — 第 15 組正式版，零雜物、含 QR Code）**
+   - **期末書面報告（嚴格依期中報告範本，11 頁）**：`report/資料庫專題_期末報告_V4.docx` & `.pdf`
+   - **15 分鐘精煉簡報（12 頁，純淨無字框 ER/Schema＋獨立可編輯圖例/附註＋作弊模式備忘稿）**：`report/HotelBooking_Presentation_V5_15min.pptx` & `.pdf`
    - **口試準備與分工稿**：`report/Team_Division_and_Oral_QA.md`
 
 ## 快速驗證指令

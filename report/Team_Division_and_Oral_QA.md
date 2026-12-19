@@ -1,13 +1,13 @@
 # 組員工作分配與口試必考 12 題準備稿（V3.0 Option A）
 
-## 一、組員工作分配表
+## 一、第 15 組組員工作分配表
 
-| 組員 | 學號 | 負責模組 | 具體交付成果 | 人工完成／審核部分 |
+| 組員 | 班級與學號 | 負責模組 | 具體交付成果 | 人工完成／審核部分 |
 |---|---|---|---|---|
-| 林庭聖（組長） | `412261755` | 架構整合與雲端部署 | Option A 務實六角架構、Azure PostgreSQL 17、App Service、報告 V3 & 簡報 V4、Live Demo | 雲端權限設定、SSL 安全驗證、環境變數保管、回退標籤與最終驗收 |
-| 資料庫設計成員 | `請填寫` | 資料庫設計與正規化 | 7 強實體 E-R 圖、8 表 Schema 圖、1NF→BCNF / Heath 證明、`schema.sql`、`seed.sql`（148 筆）、`advanced.sql` | 逐頁核對 Silberschatz ch2/ch7 圖例、移除假 `payments` 與寫死 `current_status` |
-| 後端併發與資安成員 | `請填寫` | 交易安全與紅隊加固 | 雙跨表父鎖觸發器、`_lock_preferred_room` 防改價、`_upsert_guest_safe` 409、Default-Deny CSRF、限流器 | 實測併發防死鎖（23P01）、跨午夜 `Asia/Taipei` 時區、紅隊 7 P0 + 5 P1 修復 |
-| AI 與測試成員 | `請填寫` | AI ACL 與自動化驗證 | `GroqConciergeAdapter`、三層防離題與數字驗證器、GoF Strategy 評價、18+2+11 測試與冒煙腳本 | 驗證高透光/窗戶語意推薦、混合注入 0-Token 攔截、AI 使用透明報告 |
+| 余濬宇 | 資工四甲 `411180409` | 資料庫設計與正規化 | 7 強實體 E-R 圖、8 表 Schema 圖、1NF→BCNF / Heath 證明、`schema.sql`、`seed.sql`（148 筆）、`advanced.sql` | 逐頁核對 Silberschatz ch2/ch7 圖例、移除假 `payments` 與寫死 `current_status` |
+| 林庭生 | 資工四甲 `412261755` | 架構整合與雲端部署 | Azure PostgreSQL 17、App Service、期末報告 V4 & 15 分鐘簡報 V5、Live Demo 主講 | 雲端權限設定、SSL 安全驗證、環境變數保管與最終驗收 |
+| 陳可恩 | 資工四乙 `412262709` | 後端交易與安全防護 | 雙跨表父鎖觸發器、防改價鎖房、防帳號接管 409、Default-Deny CSRF、限流器 | 實測併發防死鎖（23P01）、跨午夜 `Asia/Taipei` 時區與取消政策邊界 |
+| 江念朔 | 資工四甲 `412290328` | 前端介面與 AI 管家 | Agoda/Booking 風格介面、Groq AI 訂房管家、三層防離題與數字驗證器、測試驗證 | 驗證高透光/窗戶語意推薦、混合注入 0-Token 攔截、AI 使用揭露表 |
 
 ---
 
