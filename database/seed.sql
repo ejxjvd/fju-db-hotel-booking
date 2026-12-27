@@ -1,9 +1,12 @@
 -- 豪華訂房系統 V3.0 種子資料（7 實體 8 表 · 動態台北日期 · 真實格式台灣測試電話）
 -- 在 hotel_booking 執行整份檔案。
+-- 整批測試資料在同一筆交易內匯入；如果筆數或衝突檢查失敗，避免留下不完整的資料。
 BEGIN;
+-- SET LOCAL 的設定只影響這次交易；CURRENT_DATE 會以台北日期為準。
 SET LOCAL search_path = public;
 SET LOCAL TIME ZONE 'Asia/Taipei';
 
+-- 匯入時先鎖定相關表，避免其他交易同時修改這批要建立的資料。
 LOCK TABLE room_types, amenities, room_type_amenities, rooms, room_schedules, guests, reservations, reviews
     IN SHARE ROW EXCLUSIVE MODE;
 
@@ -12,8 +15,10 @@ DECLARE
     guest_count integer;
     inserted_count integer;
 BEGIN
+    -- 先用測試信箱識別同一批種子資料，不把一般客人算進去。
     SELECT count(*) INTO guest_count FROM guests
     WHERE email LIKE 'hb4-%@example.invalid';
+    -- 如果全部 25 個預期測試信箱都存在，就直接略過；只存在部分則停止，避免重複匯入。
     IF guest_count = 25 AND (
         SELECT count(DISTINCT email) FROM guests
         WHERE email ~ '^hb4-(0[1-9]|1[0-9]|2[0-5])@example[.]invalid$'
@@ -25,6 +30,7 @@ BEGIN
     END IF;
 
     -- 1. 5 種房型（含豐富內頁規格：坪數、床型、樓層、窗戶景觀、採光與詳細介紹）
+    -- 房型的窗景、採光和詳細介紹會給網站展示，也提供 AI 判斷「落地窗」等需求的依據。
     INSERT INTO room_types (
         type_name, description, base_price, capacity,
         area_sqm, bed_config, floor_range, window_view, lighting_note, detailed_intro
@@ -71,6 +77,7 @@ BEGIN
         );
 
     -- 2. 12 項正規化設施字典（4 大分類）
+    -- 把常見設施集中管理，後面用房型和設施的 ID 建多對多關係。
     INSERT INTO amenities (name, category, description) VALUES
         ('大片落地窗', '採光與景觀', '整面落地玻璃窗設計，開闊視野無遮蔽。'),
         ('高自然採光', '採光與景觀', '白天日照充沛、室內明亮通透。'),
@@ -85,8 +92,9 @@ BEGIN
         ('共享餐桌區', '家庭與空間', '寬大四人以上餐桌，方便外帶餐點與聚會。'),
         ('獨立起居客廳', '家庭與空間', '臥室與客廳分區，兼顧多人同行與個人隱私。');
 
-    -- 3. 多對多房型設施關聯（31 筆）
+    -- 3. 多對多房型設施關聯（32 筆）
     INSERT INTO room_type_amenities (type_id, amenity_id)
+    -- 先列出名稱配對，再 JOIN 查出真正的 ID，不假設資料庫的自動編號一定從 1 開始。
     SELECT t.type_id, a.amenity_id
     FROM (VALUES
         -- 標準單人房 (5)
@@ -129,10 +137,12 @@ BEGIN
     ) AS v(tname, aname)
     JOIN room_types t ON t.type_name = v.tname
     JOIN amenities a ON a.name = v.aname;
+    -- 取得剛新增的筆數，與預期不符就拋出錯誤，整批匯入不會成功提交。
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
     IF inserted_count <> 32 THEN RAISE EXCEPTION '房型設施關聯筆數異常：%', inserted_count; END IF;
 
     -- 4. 14 間實體客房（移除靜態清潔／維修鎖死，統一交由 room_schedules 管理）
+    -- 房號與房型名稱分開定義，JOIN 後才存入 type_id。
     INSERT INTO rooms (room_number, type_id, is_active)
     SELECT v.num, t.type_id, TRUE
     FROM (VALUES
@@ -147,6 +157,7 @@ BEGIN
     IF inserted_count <> 14 THEN RAISE EXCEPTION '房間筆數異常'; END IF;
 
     -- 5. 6 筆具起訖日期之動態清潔／維修排程（未來區間外仍可正常預訂！）
+    -- 用今天加上偏移天數建立排程，因此每次在新環境匯入都能展示現在與未來的房態。
     INSERT INTO room_schedules (room_id, block_type, start_date, end_date, reason)
     SELECT r.room_id, v.btype, CURRENT_DATE + v.sd, CURRENT_DATE + v.ed, v.why
     FROM (VALUES
@@ -161,7 +172,8 @@ BEGIN
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
     IF inserted_count <> 6 THEN RAISE EXCEPTION '房務排程筆數異常'; END IF;
 
-    -- 6. 25 位虛構房客（使用台灣保留測試號段 0900-000-001 ~ 0900-000-025）
+    -- 6. 25 位虛構房客（使用範例電話 0900-000-001 ~ 0900-000-025）
+    -- 測試客人使用固定格式的虛構信箱與電話，方便日後用同一組資料做查單 Demo。
     INSERT INTO guests (first_name, last_name, email, phone)
     SELECT v.given, v.family, 'hb4-' || v.code || '@example.invalid', '0900-000-0' || v.code
     FROM (VALUES
@@ -181,11 +193,14 @@ BEGIN
     --   (a) 1 筆已完成且已評價訂單（201, -27..-25）
     --   (b) 3 筆已完成但「待評價」訂單（203, -10..-8；302, -8..-6；401, -12..-10）→ 供多筆評價實測與課堂 Demo！
     --   (c) 1 筆未來 Confirmed 訂單（401, +18..+20）→ 供「我的訂房」取消實測！
+    -- 設定不同訂單狀態與住宿期間，讓查詢、取消、評價和空房功能都有資料可測。
     INSERT INTO reservations
         (guest_id, room_id, check_in_date, check_out_date, total_price, status, guest_count, created_at, cancelled_at)
     SELECT g.guest_id, r.room_id, CURRENT_DATE + v.arrival, CURRENT_DATE + v.departure,
+           -- 日期以今天為基準；住宿晚數乘上房型每晚價格，得到訂單總價。
            (v.departure - v.arrival) * t.base_price, v.state, v.gcnt,
            CURRENT_DATE + v.booked + TIME '10:00',
+           -- 只有 Cancelled 的測試訂單會填取消時間，其他訂單保持 NULL。
            CASE WHEN v.state = 'Cancelled' THEN CURRENT_DATE + v.booked + INTERVAL '4 hours' END
     FROM (VALUES
         -- 標準單人房 (2F, NT$1,800)
@@ -228,6 +243,7 @@ BEGIN
         ('01','401', 18, 20, -1,'Confirmed',2),
         ('10','301', 25, 26, -1,'Cancelled',2)
     ) AS v(code, num, arrival, departure, booked, state, gcnt)
+    -- 透過測試信箱和房號找到客人與實體房，再取得房型與價格。
     JOIN guests g ON g.email = 'hb4-' || v.code || '@example.invalid'
     JOIN rooms r ON r.room_number = v.num
     JOIN room_types t ON t.type_id = r.type_id;
@@ -235,6 +251,7 @@ BEGIN
     IF inserted_count <> 32 THEN RAISE EXCEPTION '訂房筆數異常：%', inserted_count; END IF;
 
     -- 8. 雙表重疊防護檢核
+    -- 把同房間的訂單兩兩比對（只比一次），排除取消訂單後檢查日期是否重疊。
     IF EXISTS (
         SELECT FROM reservations a JOIN reservations b
           ON a.room_id = b.room_id AND a.reservation_id < b.reservation_id
@@ -242,14 +259,17 @@ BEGIN
           AND a.check_in_date < b.check_out_date AND b.check_in_date < a.check_out_date
     ) THEN RAISE EXCEPTION '同房有效訂單日期重疊'; END IF;
 
+    -- 同樣檢查有效訂單是否撞到清潔或維修排程，避免一開始就匯入矛盾的房態。
     IF EXISTS (
         SELECT FROM reservations b JOIN room_schedules sc ON sc.room_id = b.room_id
         WHERE b.status <> 'Cancelled'
           AND b.check_in_date < sc.end_date AND sc.start_date < b.check_out_date
     ) THEN RAISE EXCEPTION '訂單與房務排程日期重疊'; END IF;
 
-    -- 9. 22 則真實住宿評價（房客 01 的 -10..-8 訂單刻意保留待評）
+    -- 9. 22 則模擬住宿評價（房客 01 的部分已完成訂單刻意保留待評）
+    -- 評價要對應真實存在的種子訂單，不能直接猜 reservation_id。
     INSERT INTO reviews (reservation_id, rating, comment, created_at)
+    -- 把模擬評價時間放在退房隔天下午，配合住宿完成後才可評價的設計。
     SELECT b.reservation_id, v.stars, v.body, b.check_out_date + 1 + TIME '15:00'
     FROM (VALUES
         ('01','201',4,'書桌夠大，晚上整理簡報很方便，採光明亮若多一個床頭插座會更好。'),
@@ -278,10 +298,12 @@ BEGIN
     JOIN guests g ON g.email = 'hb4-' || v.code || '@example.invalid'
     JOIN rooms r ON r.room_number = v.rnum
     JOIN reservations b ON b.guest_id = g.guest_id AND b.room_id = r.room_id
+    -- 只為已完成且已退房的訂單新增評價，刻意保留其他訂單供測試。
     WHERE b.status = 'Completed' AND b.check_out_date < CURRENT_DATE;
     GET DIAGNOSTICS inserted_count = ROW_COUNT;
     IF inserted_count <> 22 THEN RAISE EXCEPTION '評價筆數異常：%', inserted_count; END IF;
 END;
 $seed$;
 
+-- 以上新增資料和檢查全部成功才提交。
 COMMIT;
