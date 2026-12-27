@@ -1,25 +1,30 @@
 -- 豪華訂房系統 V3.0 唯讀驗證腳本（7 實體 8 表 · 雙跨表觸發器 · 零 payments）
 -- ① 八張資料表與自動主鍵核對
+-- 先列出預期的八張表，再到 information_schema 核對實際存在的表與欄位。
 WITH expected(tbl) AS (
     VALUES ('room_types'),('amenities'),('room_type_amenities'),('rooms'),
            ('room_schedules'),('guests'),('reservations'),('reviews')
 )
 SELECT e.tbl AS "資料表", t.table_name IS NOT NULL AS "存在",
+       -- 找出自動編號的欄位，並統計每張表有幾個欄位。
        string_agg(c.column_name, ', ' ORDER BY c.ordinal_position)
            FILTER (WHERE c.is_identity = 'YES') AS "自動編號",
        count(c.column_name) AS "欄位數"
 FROM expected e
+-- 用 LEFT JOIN 才能把不存在的預期資料表也列出來，方便排查漏建。
 LEFT JOIN information_schema.tables t
   ON t.table_schema = 'public' AND t.table_name = e.tbl AND t.table_type = 'BASE TABLE'
 LEFT JOIN information_schema.columns c
   ON c.table_schema = t.table_schema AND c.table_name = t.table_name
 GROUP BY e.tbl, t.table_name ORDER BY e.tbl;
 
--- ② 約束數量總覽（主鍵 8、外鍵 7、唯一 3、檢查 8）
+-- ② 約束數量總覽（主鍵 8、外鍵 7、唯一 3、檢查 10）
+-- 從 PostgreSQL 系統目錄確認主鍵、外鍵、唯一及 CHECK 約束的數量與驗證狀態。
 SELECT c.contype AS "代碼",
        CASE c.contype WHEN 'p' THEN '主鍵' WHEN 'f' THEN '外鍵'
                       WHEN 'u' THEN '唯一' WHEN 'c' THEN '檢查' END AS "類別",
        count(*) AS "數量",
+       -- bool_and 只有在該類別每個約束都已驗證時才回傳 TRUE。
        bool_and(c.convalidated) AS "全數已驗證"
 FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
 WHERE t.relnamespace = 'public'::regnamespace
@@ -29,6 +34,7 @@ WHERE t.relnamespace = 'public'::regnamespace
 GROUP BY c.contype ORDER BY c.contype;
 
 -- ③ 種子資料筆數核對（合計 148 筆）
+-- 用 UNION ALL 把每張表的實際筆數與預期筆數合在一起。
 WITH counts(tbl, all_rows, expected) AS (
     SELECT 'room_types', count(*), 5 FROM public.room_types
     UNION ALL SELECT 'amenities', count(*), 12 FROM public.amenities
@@ -39,17 +45,21 @@ WITH counts(tbl, all_rows, expected) AS (
     UNION ALL SELECT 'reservations', count(*), 32 FROM public.reservations
     UNION ALL SELECT 'reviews', count(*), 22 FROM public.reviews
 )
+-- 若正式使用後有新增訂單或評價，筆數不一定等於種子資料；這裡主要供初始匯入核對。
 SELECT tbl AS "資料表", all_rows AS "實際", expected AS "預期",
        all_rows = expected AS "符合" FROM counts;
 
 -- ④ 雙表重疊檢核（訂單×訂單、訂單×房務排程）預期皆 0 列
+-- 把同一間房的兩筆訂單拿來比對，ID 大小限制避免自己比自己或同一組出現兩次。
 SELECT 'reservation_overlap' AS "類型", r.room_number, a.reservation_id AS "紀錄一", b.reservation_id AS "紀錄二"
 FROM public.reservations a JOIN public.reservations b
   ON a.room_id = b.room_id AND a.reservation_id < b.reservation_id
 JOIN public.rooms r ON r.room_id = a.room_id
+-- 排除取消訂單，兩個日期條件同時成立就代表住宿區間有交集。
 WHERE a.status <> 'Cancelled' AND b.status <> 'Cancelled'
   AND a.check_in_date < b.check_out_date AND b.check_in_date < a.check_out_date
 UNION ALL
+-- 再檢查有效訂單是否撞到房務排程；兩類衝突都應該查不到資料。
 SELECT 'schedule_conflict', r.room_number, b.reservation_id, sc.schedule_id
 FROM public.reservations b JOIN public.room_schedules sc ON sc.room_id = b.room_id
 JOIN public.rooms r ON r.room_id = b.room_id
@@ -57,6 +67,7 @@ WHERE b.status <> 'Cancelled'
   AND b.check_in_date < sc.end_date AND sc.start_date < b.check_out_date;
 
 -- ⑤ 確認進階物件存在（索引、View、函式/程序、Trigger）
+-- 從系統目錄及 information_schema 找出預期的索引、View、函式與 Trigger。
 SELECT 'index' AS "物件類型", indexname AS "名稱"
 FROM pg_indexes
 WHERE schemaname = 'public'
@@ -65,11 +76,13 @@ WHERE schemaname = 'public'
       'idx_reservations_room_dates','idx_room_schedules_room_dates',
       'idx_reservations_guest_id','idx_rooms_type_active'
   )
+-- UNION ALL 將各類物件的名稱合在同一個結果，方便一次核對。
 UNION ALL
 SELECT 'view', table_name FROM information_schema.views
 WHERE table_schema = 'public'
   AND table_name IN ('v_room_type_detail','v_room_rack_snapshot')
 UNION ALL
+-- routine 包含函式與預存程序，不等於資料表。
 SELECT 'routine', routine_name FROM information_schema.routines
 WHERE routine_schema = 'public'
   AND routine_name IN (
@@ -79,6 +92,7 @@ WHERE routine_schema = 'public'
       'fn_touch_reservation_updated_at'
   )
 UNION ALL
+-- 確認自動檢查衝突與更新時間的 Trigger 有建立。information_schema 可能依事件列出同一個 Trigger 多次。
 SELECT 'trigger', trigger_name FROM information_schema.triggers
 WHERE trigger_schema = 'public'
   AND trigger_name IN (
@@ -88,6 +102,7 @@ WHERE trigger_schema = 'public'
 ORDER BY 1, 2;
 
 -- ⑥ 確認舊 V2 物件 payments 與 v_room_type_revenue 已徹底移除（預期 0 列）
+-- 新版已移除原本的付款及營收物件，這裡只查是否還有舊物件殘留，不會刪除資料。
 SELECT table_name AS "殘留舊物件"
 FROM information_schema.tables
 WHERE table_schema = 'public'
