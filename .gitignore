@@ -1,64 +1,122 @@
+# 不將 .venv/ 這類本機、暫存、秘密或匯出資料加入 Git。
 .venv/
+# 不將 venv/ 這類本機、暫存、秘密或匯出資料加入 Git。
 venv/
+# 不將 .env 這類本機、暫存、秘密或匯出資料加入 Git。
 .env
+# 不將 .env.* 這類本機、暫存、秘密或匯出資料加入 Git。
 .env.*
+# 例外保留 .env.example，讓可重建的資料與範例設定能進版控。
 !.env.example
+# 不將 __pycache__/ 這類本機、暫存、秘密或匯出資料加入 Git。
 __pycache__/
+# 不將 *.py[cod] 這類本機、暫存、秘密或匯出資料加入 Git。
 *.py[cod]
+# 不將 .pytest_cache/ 這類本機、暫存、秘密或匯出資料加入 Git。
 .pytest_cache/
+# 不將 .coverage 這類本機、暫存、秘密或匯出資料加入 Git。
 .coverage
+# 不將 instance/ 這類本機、暫存、秘密或匯出資料加入 Git。
 instance/
+# 不將 *.log 這類本機、暫存、秘密或匯出資料加入 Git。
 *.log
+# 不將 .vscode/ 這類本機、暫存、秘密或匯出資料加入 Git。
 .vscode/
+# 不將 .idea/ 這類本機、暫存、秘密或匯出資料加入 Git。
 .idea/
+# 不將 Thumbs.db 這類本機、暫存、秘密或匯出資料加入 Git。
 Thumbs.db
+# 不將 Desktop.ini 這類本機、暫存、秘密或匯出資料加入 Git。
 Desktop.ini
+# 不將 .DS_Store 這類本機、暫存、秘密或匯出資料加入 Git。
 .DS_Store
 
 # 本機憑證、密鑰及金鑰匯出檔
+# 不將 *.PublishSettings 這類本機、暫存、秘密或匯出資料加入 Git。
 *.PublishSettings
+# 不將 *.key 這類本機、暫存、秘密或匯出資料加入 Git。
 *.key
+# 不將 *.pem 這類本機、暫存、秘密或匯出資料加入 Git。
 *.pem
+# 不將 *.p12 這類本機、暫存、秘密或匯出資料加入 Git。
 *.p12
+# 不將 *.pfx 這類本機、暫存、秘密或匯出資料加入 Git。
 *.pfx
+# 不將 *.jks 這類本機、暫存、秘密或匯出資料加入 Git。
 *.jks
+# 不將 id_rsa* 這類本機、暫存、秘密或匯出資料加入 Git。
 id_rsa*
+# 不將 id_ed25519* 這類本機、暫存、秘密或匯出資料加入 Git。
 id_ed25519*
+# 不將 secrets.* 這類本機、暫存、秘密或匯出資料加入 Git。
 secrets.*
+# 不將 credentials.* 這類本機、暫存、秘密或匯出資料加入 Git。
 credentials.*
+# 不將 *api_key* 這類本機、暫存、秘密或匯出資料加入 Git。
 *api_key*
+# 不將 *api-key* 這類本機、暫存、秘密或匯出資料加入 Git。
 *api-key*
+# 不將 *authtoken* 這類本機、暫存、秘密或匯出資料加入 Git。
 *authtoken*
+# 不將 *.token 這類本機、暫存、秘密或匯出資料加入 Git。
 *.token
 # 暫存、編輯器與本機環境
+# 不將 .venv* / 這類本機、暫存、秘密或匯出資料加入 Git。
 .venv*/
+# 不將 *.tmp 這類本機、暫存、秘密或匯出資料加入 Git。
 *.tmp
+# 不將 *.temp 這類本機、暫存、秘密或匯出資料加入 Git。
 *.temp
+# 不將 *.swp 這類本機、暫存、秘密或匯出資料加入 Git。
 *.swp
+# 不將 *~ 這類本機、暫存、秘密或匯出資料加入 Git。
 *~
+# 不將 tmp/ 這類本機、暫存、秘密或匯出資料加入 Git。
 tmp/
+# 不將 temp/ 這類本機、暫存、秘密或匯出資料加入 Git。
 temp/
 # 資料庫輸出僅保留可重建的三份 SQL 腳本
+# 不將 backups/ 這類本機、暫存、秘密或匯出資料加入 Git。
 backups/
+# 不將 dumps/ 這類本機、暫存、秘密或匯出資料加入 Git。
 dumps/
+# 不將 *.bak 這類本機、暫存、秘密或匯出資料加入 Git。
 *.bak
+# 不將 *.backup 這類本機、暫存、秘密或匯出資料加入 Git。
 *.backup
+# 不將 *.dump 這類本機、暫存、秘密或匯出資料加入 Git。
 *.dump
+# 不將 *.csv 這類本機、暫存、秘密或匯出資料加入 Git。
 *.csv
+# 不將 *.sql 這類本機、暫存、秘密或匯出資料加入 Git。
 *.sql
+# 不將 *.sql.* 這類本機、暫存、秘密或匯出資料加入 Git。
 *.sql.*
+# 不將 *.dump.* 這類本機、暫存、秘密或匯出資料加入 Git。
 *.dump.*
+# 不將 *.backup.* 這類本機、暫存、秘密或匯出資料加入 Git。
 *.backup.*
+# 不將 *.tar 這類本機、暫存、秘密或匯出資料加入 Git。
 *.tar
+# 不將 *.tar.gz 這類本機、暫存、秘密或匯出資料加入 Git。
 *.tar.gz
+# 不將 *.zip 這類本機、暫存、秘密或匯出資料加入 Git。
 *.zip
+# 例外保留 database/schema.sql，讓可重建的資料與範例設定能進版控。
 !database/schema.sql
+# 例外保留 database/seed.sql，讓可重建的資料與範例設定能進版控。
 !database/seed.sql
+# 例外保留 database/verify.sql，讓可重建的資料與範例設定能進版控。
 !database/verify.sql
+# 例外保留 database/advanced.sql，讓可重建的資料與範例設定能進版控。
 !database/advanced.sql
+# 例外保留 database/queries_demo.sql，讓可重建的資料與範例設定能進版控。
 !database/queries_demo.sql
+# 例外保留 database/benchmark_index.sql，讓可重建的資料與範例設定能進版控。
 !database/benchmark_index.sql
 
+# 不將 /delivery/ 這類本機、暫存、秘密或匯出資料加入 Git。
 /delivery/
 
+# 不將 ~$* 這類本機、暫存、秘密或匯出資料加入 Git。
 ~$*

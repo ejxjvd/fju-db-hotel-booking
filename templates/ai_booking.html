@@ -1,86 +1,86 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI 智慧訂房顧問｜飯店訂房系統</title>
-  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <script defer src="/static/js/room-ui.js"></script>
-  <script defer src="/static/js/ai_booking.js"></script>
+{# 宣告頁面主要語言及 HTML 結構。 #}<html lang="zh-Hant">
+{# 放置頁面的標題、編碼和資源設定。 #}<head>
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta charset="utf-8">
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta name="viewport" content="width=device-width, initial-scale=1">
+{# 設定瀏覽器分頁顯示的標題。 #}  <title>AI 智慧訂房顧問｜飯店訂房系統</title>
+{# 載入共用樣式及頁面所需資源。 #}  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/style.css">
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/room-ui.js"></script>
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/ai_booking.js"></script>
 </head>
-<body>
-  {% include "nav.html" %}
-  <main class="wrap suggestions">
-    <p class="eyebrow">AI 專屬訂房管家</p>
-    <h1>AI 智慧推薦與直接訂房</h1>
-    <p>告訴我們您的旅遊日期與理想條件（如高樓採光、落地窗景、安靜辦公或預算偏好），智慧管家將即時為您篩選最合適的空房，同頁即可完成預訂。</p>
+{# 開始網頁實際顯示的內容。 #}<body>
+{# 由 Jinja 載入共用模板，避免每頁重複寫相同結構。 #}  {% include "nav.html" %}
+{# 建立 main 區塊（wrap suggestions），整理頁面內容與版面。 #}  <main class="wrap suggestions">
+{# 顯示說明文字。 #}    <p class="eyebrow">AI 專屬訂房管家</p>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}    <h1>AI 智慧推薦與直接訂房</h1>
+{# 顯示說明文字。 #}    <p>告訴我們您的旅遊日期與理想條件（如高樓採光、落地窗景、安靜辦公或預算偏好），智慧管家將即時為您篩選最合適的空房，同頁即可完成預訂。</p>
 
-    <div class="guardrail-banner" role="note">
-      <strong>服務範圍提醒：</strong>
+{# 建立 div 區塊（guardrail-banner），整理頁面內容與版面。 #}    <div class="guardrail-banner" role="note">
+{# 建立 strong 區塊，整理頁面內容與版面。 #}      <strong>服務範圍提醒：</strong>
       本訂房管家專為本館住宿服務打造，僅提供空房查詢、房型推薦、設施與房價諮詢；非訂房相關問題（如「解釋一元二次方程式」、數學計算、程式設計、翻譯或閒聊）將無法受理。
     </div>
 
-    <form id="ai-recommend" method="post" data-csrf="{{ csrf }}" data-enabled="{{ 'yes' if enabled else 'no' }}">
-      <label>入住日期<input name="check_in" type="date" required></label>
-      <label>退房日期<input name="check_out" type="date" required></label>
-      <label>入住人數（選填）<input name="guests" type="number" min="1" max="10" value="2"></label>
-      <label class="request">住宿需求（支援自然語意：採光、窗戶、安靜、預算、人數）
-        <textarea name="text" rows="3" required maxlength="300" placeholder="例如：請問有沒有高透光落地窗房型？或「想要安靜有書桌適合遠端工作」、「我只有 100 元」。"></textarea>
+{# AI 搜尋表單收集自然語言及住宿需求。 #}    <form id="ai-recommend" method="post" data-csrf="{{ csrf }}" data-enabled="{{ 'yes' if enabled else 'no' }}">
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}      <label>入住日期<input name="check_in" type="date" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}      <label>退房日期<input name="check_out" type="date" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}      <label>入住人數（選填）<input name="guests" type="number" min="1" max="10" value="2"></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}      <label class="request">住宿需求（支援自然語意：採光、窗戶、安靜、預算、人數）
+{# 建立 文字內容 欄位，供表單收集資料。 #}        <textarea name="text" rows="3" required maxlength="300" placeholder="例如：請問有沒有高透光落地窗房型？或「想要安靜有書桌適合遠端工作」、「我只有 100 元」。"></textarea>
       </label>
-      <div class="examples">
-        <button type="button" data-sample="booking">請問有沒有高透光房型</button>
-        <button type="button" data-sample="booking">請問有沒有房間窗戶</button>
-        <button type="button" data-sample="booking">安靜有書桌適合遠端工作</button>
-        <button type="button" data-sample="booking">一人住兩晚，希望便宜</button>
-        <button type="button" class="test-reject" data-sample="offtopic">解釋一元二次方程式</button>
+{# 建立 div 區塊（examples），整理頁面內容與版面。 #}      <div class="examples">
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" data-sample="booking">請問有沒有高透光房型</button>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" data-sample="booking">請問有沒有房間窗戶</button>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" data-sample="booking">安靜有書桌適合遠端工作</button>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" data-sample="booking">一人住兩晚，希望便宜</button>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" class="test-reject" data-sample="offtopic">解釋一元二次方程式</button>
       </div>
-      <small>所有房價與空房數均與飯店系統即時同步・免預付線上款項・入住前免費取消。</small>
-      <button type="submit" class="btn">查詢推薦房型</button>
+{# 建立 small 區塊，整理頁面內容與版面。 #}      <small>所有房價與空房數均與飯店系統即時同步・免預付線上款項・入住前免費取消。</small>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}      <button type="submit" class="btn">查詢推薦房型</button>
     </form>
 
-    <section aria-live="polite" class="mt-4">
-      <h2 id="mode">{{ '為您精選的理想房型' if enabled else '為您精選的理想房型' }}</h2>
-      <p id="notice">{% if not enabled %}目前依您的住宿條件為您精選合適房型，歡迎直接選擇日期查詢。{% endif %}</p>
-      <p id="selection"></p>
+{# 動態顯示處理狀態，讀屏軟體也能讀取更新。 #}    <section aria-live="polite" class="mt-4">
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}      <h2 id="mode">{{ '為您精選的理想房型' if enabled else '為您精選的理想房型' }}</h2>
+{# 顯示說明文字。 #}      <p id="notice">{% if not enabled %}目前依您的住宿條件為您精選合適房型，歡迎直接選擇日期查詢。{% endif %}</p>
+{# 顯示說明文字。 #}      <p id="selection"></p>
     </section>
 
-    <div id="list"></div>
+{# 推薦結果由 JavaScript 放入這個區塊。 #}    <div id="list"></div>
 
-    <section id="direct-book-panel" class="panel mt-4" hidden>
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h2 id="direct-title">直接訂房</h2>
-        <button type="button" id="close-direct" class="all-reviews">取消選取</button>
+{# 推薦後可以打開直接訂房的表單。 #}    <section id="direct-book-panel" class="panel mt-4" hidden>
+{# 建立 div 區塊（d-flex justify-content-between align-items-center flex-wrap …），整理頁面內容與版面。 #}      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}        <h2 id="direct-title">直接訂房</h2>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" id="close-direct" class="all-reviews">取消選取</button>
       </div>
-      <p id="direct-summary" class="mt-2 muted-note"></p>
-      <form id="direct-guest-form" method="post" class="inline-guest-grid mt-3">
-        <input type="hidden" name="type_id">
-        <input type="hidden" name="check_in">
-        <input type="hidden" name="check_out">
-        <input type="hidden" name="guests">
-        <label>姓氏<input name="last_name" autocomplete="family-name" maxlength="40" required placeholder="例如：林"></label>
-        <label>名字<input name="first_name" autocomplete="given-name" maxlength="40" required placeholder="例如：星禾"></label>
-        <label class="wide">電子郵件<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-        <label class="wide">聯絡電話<input name="phone" type="tel" autocomplete="tel" maxlength="30" required placeholder="例如：0912-345-678"></label>
-        <p class="wide mb-0" role="alert" id="direct-error"></p>
-        <button class="wide btn" type="submit" id="direct-submit">確認立即訂房（現場付款預約制）</button>
+{# 顯示說明文字。 #}      <p id="direct-summary" class="mt-2 muted-note"></p>
+{# 用隱藏欄位保留房型及日期資料，送出時後端還是會驗證。 #}      <form id="direct-guest-form" method="post" class="inline-guest-grid mt-3">
+{# 建立 房型 ID 欄位，供表單收集資料。 #}        <input type="hidden" name="type_id">
+{# 建立 入住日 欄位，供表單收集資料。 #}        <input type="hidden" name="check_in">
+{# 建立 退房日 欄位，供表單收集資料。 #}        <input type="hidden" name="check_out">
+{# 建立 入住人數 欄位，供表單收集資料。 #}        <input type="hidden" name="guests">
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>姓氏<input name="last_name" autocomplete="family-name" maxlength="40" required placeholder="例如：林"></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>名字<input name="first_name" autocomplete="given-name" maxlength="40" required placeholder="例如：星禾"></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label class="wide">電子郵件<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label class="wide">聯絡電話<input name="phone" type="tel" autocomplete="tel" maxlength="30" required placeholder="例如：0912-345-678"></label>
+{# 顯示說明文字。 #}        <p class="wide mb-0" role="alert" id="direct-error"></p>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button class="wide btn" type="submit" id="direct-submit">確認立即訂房（現場付款預約制）</button>
       </form>
     </section>
 
-    <section id="direct-receipt" class="panel mt-4" hidden>
-      <h2>訂房成功！</h2>
-      <p class="simulation mt-2">已為您保留所選客房，免預付線上款項。日後可隨時憑手機號碼與電子郵件至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或免費取消。</p>
-      <dl id="receipt-dl"></dl>
-      <div class="d-flex flex-wrap gap-3 mt-3">
-        <button id="cancel-direct-order" type="button" class="btn-outline-danger px-4">取消此筆訂房</button>
-        <a class="btn px-4" href="/my-bookings">前往我的訂房</a>
+{# 訂房成功後的收據資訊顯示在這裡。 #}    <section id="direct-receipt" class="panel mt-4" hidden>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}      <h2>訂房成功！</h2>
+{# 顯示說明文字。 #}      <p class="simulation mt-2">已為您保留所選客房，免預付線上款項。日後可隨時憑手機號碼與電子郵件至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或免費取消。</p>
+{# 建立 dl 區塊（receipt-dl），整理頁面內容與版面。 #}      <dl id="receipt-dl"></dl>
+{# 建立 div 區塊（d-flex flex-wrap gap-3 mt-3），整理頁面內容與版面。 #}      <div class="d-flex flex-wrap gap-3 mt-3">
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button id="cancel-direct-order" type="button" class="btn-outline-danger px-4">取消此筆訂房</button>
+{# 建立導覽連結，讓使用者前往指定頁面。 #}        <a class="btn px-4" href="/my-bookings">前往我的訂房</a>
       </div>
-      <p id="receipt-msg" class="mt-3 mb-0" role="status"></p>
+{# 顯示說明文字。 #}      <p id="receipt-msg" class="mt-3 mb-0" role="status"></p>
     </section>
   </main>
-  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
-    <span>飯店訂房系統　·　專屬 AI 訂房管家</span>
-    <a href="/availability">前往即時房態挑房 →</a>
+{# 建立 footer 區塊（wrap d-flex justify-content-between flex-wrap gap-2），整理頁面內容與版面。 #}  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
+{# 建立 span 區塊，整理頁面內容與版面。 #}    <span>飯店訂房系統　·　專屬 AI 訂房管家</span>
+{# 建立導覽連結，讓使用者前往指定頁面。 #}    <a href="/availability">前往即時房態挑房 →</a>
   </div></footer>
 </body>
 </html>

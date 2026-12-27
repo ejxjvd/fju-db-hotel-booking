@@ -1,88 +1,88 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>即時房態總覽｜飯店訂房系統</title>
-  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <script defer src="/static/js/room-ui.js"></script>
-  <script defer src="/static/js/availability.js"></script>
+{# 宣告頁面主要語言及 HTML 結構。 #}<html lang="zh-Hant">
+{# 放置頁面的標題、編碼和資源設定。 #}<head>
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta charset="utf-8">
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta name="viewport" content="width=device-width, initial-scale=1">
+{# 設定瀏覽器分頁顯示的標題。 #}  <title>即時房態總覽｜飯店訂房系統</title>
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/style.css">
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/room-ui.js"></script>
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/availability.js"></script>
 </head>
-<body>
-  {% include "nav.html" %}
-  <main class="wrap v3-page">
-    <p class="eyebrow">LIVE ROOM AVAILABILITY</p>
-    <h1>即時房態儀表板</h1>
-    <p class="intro-muted">依 Agoda / Booking 風格專為旅客打造：選定住宿區間，即可即時查看全館各樓層與房號空房狀態，<strong>點選綠色空房卡即可直接帶入房號與樓層下訂</strong>。</p>
+{# 開始網頁實際顯示的內容。 #}<body>
+{# 由 Jinja 載入共用模板，避免每頁重複寫相同結構。 #}  {% include "nav.html" %}
+{# 建立 main 區塊（wrap v3-page），整理頁面內容與版面。 #}  <main class="wrap v3-page">
+{# 顯示說明文字。 #}    <p class="eyebrow">LIVE ROOM AVAILABILITY</p>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}    <h1>即時房態儀表板</h1>
+{# 顯示說明文字。 #}    <p class="intro-muted">依 Agoda / Booking 風格專為旅客打造：選定住宿區間，即可即時查看全館各樓層與房號空房狀態，<strong>點選綠色空房卡即可直接帶入房號與樓層下訂</strong>。</p>
 
-    <section class="panel mt-4" aria-label="住宿區間篩選">
-      <form id="rack-form" class="rack-filter-form">
-        <label>入住日期<input name="check_in" type="date" required></label>
-        <label>退房日期<input name="check_out" type="date" required></label>
-        <button class="btn" type="submit">查詢此區間房態</button>
+{# 建立 section 區塊（panel mt-4），整理頁面內容與版面。 #}    <section class="panel mt-4" aria-label="住宿區間篩選">
+{# 日期查詢區間由使用者設定。 #}      <form id="rack-form" class="rack-filter-form">
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>入住日期<input name="check_in" type="date" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>退房日期<input name="check_out" type="date" required></label>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button class="btn" type="submit">查詢此區間房態</button>
       </form>
-      <p id="rack-status" class="muted-note mt-2 mb-0"></p>
+{# 顯示說明文字。 #}      <p id="rack-status" class="muted-note mt-2 mb-0"></p>
     </section>
 
-    <section class="kpi-grid mt-4" aria-label="旅客公開房況指標">
-      <div class="panel kpi"><small>區間可訂空房</small><strong id="kpi-avail">—</strong><span id="kpi-total-cap" class="kpi-sub">—</span></div>
-      <div class="panel kpi"><small>每晚房價區間</small><strong id="kpi-price-range">—</strong><span id="kpi-avg-price" class="kpi-sub">—</span></div>
-      <div class="panel kpi"><small>尚有空房樓層</small><strong id="kpi-floors">—</strong><span class="kpi-sub">即時排除已訂與房務排程</span></div>
-      <div class="panel kpi"><small>全館客房數</small><strong id="kpi-total">—</strong><span class="kpi-sub">2F 至 6F 全區開放瀏覽</span></div>
+{# 即時房況統計數字由 API 提供。 #}    <section class="kpi-grid mt-4" aria-label="旅客公開房況指標">
+{# 建立 div 區塊（kpi-avail），整理頁面內容與版面。 #}      <div class="panel kpi"><small>區間可訂空房</small><strong id="kpi-avail">—</strong><span id="kpi-total-cap" class="kpi-sub">—</span></div>
+{# 建立 div 區塊（kpi-price-range），整理頁面內容與版面。 #}      <div class="panel kpi"><small>每晚房價區間</small><strong id="kpi-price-range">—</strong><span id="kpi-avg-price" class="kpi-sub">—</span></div>
+{# 建立 div 區塊（kpi-floors），整理頁面內容與版面。 #}      <div class="panel kpi"><small>尚有空房樓層</small><strong id="kpi-floors">—</strong><span class="kpi-sub">即時排除已訂與房務排程</span></div>
+{# 建立 div 區塊（kpi-total），整理頁面內容與版面。 #}      <div class="panel kpi"><small>全館客房數</small><strong id="kpi-total">—</strong><span class="kpi-sub">2F 至 6F 全區開放瀏覽</span></div>
     </section>
 
-    <section class="panel mt-4">
-      <div class="section-head">
-        <div>
-          <h2>分樓層即時房態圖（點選空房立即預訂）</h2>
-          <p class="muted-note mb-0">清潔與維修排程僅鎖定特定日期區間，區間結束後自動恢復可訂狀態。</p>
+{# 建立 section 區塊（panel mt-4），整理頁面內容與版面。 #}    <section class="panel mt-4">
+{# 建立 div 區塊（section-head），整理頁面內容與版面。 #}      <div class="section-head">
+{# 建立 div 區塊，整理頁面內容與版面。 #}        <div>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}          <h2>分樓層即時房態圖（點選空房立即預訂）</h2>
+{# 顯示說明文字。 #}          <p class="muted-note mb-0">清潔與維修排程僅鎖定特定日期區間，區間結束後自動恢復可訂狀態。</p>
         </div>
-        <div class="rack-legend" aria-label="房態圖例">
-          <span class="legend-item st-available"><i></i>空房可訂</span>
-          <span class="legend-item st-occupied"><i></i>已預訂／入住</span>
-          <span class="legend-item st-cleaning"><i></i>清潔排程</span>
-          <span class="legend-item st-maintenance"><i></i>維修排程</span>
+{# 建立 div 區塊（rack-legend），整理頁面內容與版面。 #}        <div class="rack-legend" aria-label="房態圖例">
+{# 建立 span 區塊（legend-item st-available），整理頁面內容與版面。 #}          <span class="legend-item st-available"><i></i>空房可訂</span>
+{# 建立 span 區塊（legend-item st-occupied），整理頁面內容與版面。 #}          <span class="legend-item st-occupied"><i></i>已預訂／入住</span>
+{# 建立 span 區塊（legend-item st-cleaning），整理頁面內容與版面。 #}          <span class="legend-item st-cleaning"><i></i>清潔排程</span>
+{# 建立 span 區塊（legend-item st-maintenance），整理頁面內容與版面。 #}          <span class="legend-item st-maintenance"><i></i>維修排程</span>
         </div>
       </div>
 
-      <div class="table-responsive mt-3">
-        <table class="data-table pivot-table">
-          <thead>
-            <tr>
-              <th>樓層</th>
-              <th>房型名稱</th>
-              <th>總房數</th>
-              <th class="th-st-available">可訂</th>
-              <th class="th-st-occupied">已預訂</th>
-              <th class="th-st-cleaning">清潔</th>
-              <th class="th-st-maintenance">維修</th>
-              <th>房態比例分布</th>
-              <th>快速操作</th>
+{# 建立 div 區塊（table-responsive mt-3），整理頁面內容與版面。 #}      <div class="table-responsive mt-3">
+{# 顯示房型與不同狀態的交叉統計。 #}        <table class="data-table pivot-table">
+{# 定義表格表頭區。 #}          <thead>
+{# 建立一列資料。 #}            <tr>
+{# 建立表頭欄位。 #}              <th>樓層</th>
+{# 建立表頭欄位。 #}              <th>房型名稱</th>
+{# 建立表頭欄位。 #}              <th>總房數</th>
+{# 建立表頭欄位。 #}              <th class="th-st-available">可訂</th>
+{# 建立表頭欄位。 #}              <th class="th-st-occupied">已預訂</th>
+{# 建立表頭欄位。 #}              <th class="th-st-cleaning">清潔</th>
+{# 建立表頭欄位。 #}              <th class="th-st-maintenance">維修</th>
+{# 建立表頭欄位。 #}              <th>房態比例分布</th>
+{# 建立表頭欄位。 #}              <th>快速操作</th>
             </tr>
           </thead>
-          <tbody id="pivot-body"><tr><td colspan="9">載入中…</td></tr></tbody>
-          <tfoot id="pivot-foot"></tfoot>
+{# 定義表格資料區。 #}          <tbody id="pivot-body"><tr><td colspan="9">載入中…</td></tr></tbody>
+{# 建立 tfoot 區塊（pivot-foot），整理頁面內容與版面。 #}          <tfoot id="pivot-foot"></tfoot>
         </table>
       </div>
 
-      <div id="room-rack" class="room-rack mt-4" aria-label="6F 至 2F 實體房態卡片"></div>
+{# 依實體房間和樓層顯示即時狀態。 #}      <div id="room-rack" class="room-rack mt-4" aria-label="6F 至 2F 實體房態卡片"></div>
     </section>
 
-    <section class="panel mt-4">
-      <h2>高評價房型口碑排行</h2>
-      <p class="muted-note">彙整全館真實旅客退房評價（至少 3 則且平均 4.0 星以上），點擊房型名稱可瀏覽詳細介紹。</p>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead><tr><th>房型名稱</th><th>評價數</th><th>平均星等</th><th>詳細介紹</th></tr></thead>
-          <tbody id="rated-body"><tr><td colspan="4">載入中…</td></tr></tbody>
+{# 放置房型的評價或統計資訊。 #}    <section class="panel mt-4">
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}      <h2>高評價房型口碑排行</h2>
+{# 顯示說明文字。 #}      <p class="muted-note">彙整全館真實旅客退房評價（至少 3 則且平均 4.0 星以上），點擊房型名稱可瀏覽詳細介紹。</p>
+{# 建立 div 區塊（table-responsive），整理頁面內容與版面。 #}      <div class="table-responsive">
+{# 建立表格，用欄與列呈現資料。 #}        <table class="data-table">
+{# 定義表格表頭區。 #}          <thead><tr><th>房型名稱</th><th>評價數</th><th>平均星等</th><th>詳細介紹</th></tr></thead>
+{# 定義表格資料區。 #}          <tbody id="rated-body"><tr><td colspan="4">載入中…</td></tr></tbody>
         </table>
       </div>
     </section>
   </main>
-  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
-    <span>飯店訂房系統 V3.0　·　旅客即時房態中心</span>
-    <a href="/my-bookings">查詢或取消已訂房間 →</a>
+{# 建立 footer 區塊（wrap d-flex justify-content-between flex-wrap gap-2），整理頁面內容與版面。 #}  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
+{# 建立 span 區塊，整理頁面內容與版面。 #}    <span>飯店訂房系統 V3.0　·　旅客即時房態中心</span>
+{# 建立導覽連結，讓使用者前往指定頁面。 #}    <a href="/my-bookings">查詢或取消已訂房間 →</a>
   </div></footer>
 </body>
 </html>

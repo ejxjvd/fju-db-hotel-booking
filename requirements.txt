@@ -1,6 +1,12 @@
+# Flask 網站框架，用於路由、模板與 API。
 Flask==3.1.3
+# PostgreSQL Python 驅動，讓後端能執行 SQL。
 psycopg[binary]==3.3.10
+# 讀取 .env 設定檔。
 python-dotenv==1.2.4
+# 使用與 OpenAI API 相容的客戶端呼叫外部模型。
 openai==3.72.0
+# 驗證結構化的 AI 回覆及欄位格式。
 pydantic==2.14.4
+# 部署時用的 Python WSGI 網站伺服器。
 gunicorn==23.0.0

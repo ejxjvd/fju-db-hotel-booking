@@ -1,403 +1,764 @@
+/* 集中定義共用主色及其他樣式變數。 */
 :root{--pine:#103b33;--gold:#e5c58c;--paper:#faf7ef;--muted:#54665e}
+/* 設定 body 的文字顏色、背景、字型。 */
 body{color:var(--pine);background:var(--paper);font-family:"Microsoft JhengHei",sans-serif}
+/* 控制內容寬度和主要容器。 */
 .wrap{width:min(1160px,90%);margin:auto}
+/* 設定 header,footer 的背景、文字顏色。 */
 header,footer{background:#0b302a;color:var(--paper)}
+/* 設定 nav 的最小高度。 */
 nav{min-height:84px}
+/* 設定 a 的文字顏色、文字裝飾。 */
 a{color:inherit;text-decoration:none}
+/* 設定 a:hover 的文字顏色。 */
 a:hover{color:var(--gold)}
+/* 設定網站共用字型與基本文字樣式。 */
 .brand,h1,h2,h3{font-family:"Noto Serif TC","PMingLiU",serif;font-weight:600;letter-spacing:.09em}
+/* 設定 .brand 的顯示方式、交叉軸對齊、元件間距、文字大小、文字顏色。 */
 .brand{display:flex;align-items:center;gap:12px;font-size:23px;color:var(--gold)}
+/* 設定 .brand small 的顯示方式、字型樣式、字距。 */
 .brand small{display:block;font:10px Georgia;letter-spacing:.24em}
+/* 導覽列的版面配置。 */
 .links{gap:clamp(18px,4vw,52px);letter-spacing:.08em}
+/* 設定 .booking 的邊框、內距、文字顏色。 */
 .booking{border:1px solid var(--gold);padding:10px 22px;color:var(--gold)}
+/* 設定 .booking:hover 的背景、文字顏色。 */
 .booking:hover{background:var(--gold);color:var(--pine)}
+/* 設定 .hero 的背景、文字顏色、顯示方式、最小高度、內距。 */
 .hero{background:linear-gradient(90deg,#061f1de8,#091c1975 51%,transparent 90%),url('/static/images/0.jpg') center 54% / cover;color:var(--paper);display:flex;min-height:clamp(440px,59vh,660px);padding:70px 0 135px}
+/* 設定 .eyebrow 的字型樣式、字距、文字顏色、顯示方式、交叉軸對齊、元件間距、margin-bottom。 */
 .eyebrow{font:14px Georgia;letter-spacing:.24em;color:#896426;display:flex;align-items:center;gap:15px;margin-bottom:14px}
+/* 設定 .eyebrow:before 的偽元素內容、寬度、高度、背景。 */
 .eyebrow:before{content:"";width:45px;height:1px;background:currentColor}
+/* 設定 .hero .eyebrow 的文字顏色。 */
 .hero .eyebrow{color:var(--gold)}
+/* 設定 h1 的文字大小、外距。 */
 h1{font-size:clamp(42px,5vw,76px);margin:24px 0}
+/* 設定 .intro 的行高、字距、外距、文字陰影。 */
 .intro{line-height:2;letter-spacing:.06em;margin:0;text-shadow:0 1px 5px #101910}
+/* 設定 form 的margin-top、定位方式、背景、顯示方式、網格欄位、交叉軸對齊、內距、陰影、border-top、捲動邊距。 */
 form{margin-top:-62px;position:relative;background:#fffefa;display:grid;grid-template-columns:1fr 1fr .8fr 1fr 185px;align-items:center;padding:28px 30px;box-shadow:0 10px 35px #152c221c;border-top:3px solid var(--gold);scroll-margin:30px}
+/* 設定 label 的內距、border-left、文字大小、文字顏色、最小寬度。 */
 label{padding:0 20px;border-left:1px solid #ddd6c7;font-size:14px;color:var(--muted);min-width:0}
+/* 設定 label:first-child 的padding-left、邊框。 */
 label:first-child{padding-left:0;border:0}
+/* 設定 input 的顯示方式、margin-top、文字顏色、寬度、最小寬度、背景、邊框、文字大小、高度、內距。 */
 input{display:block;margin-top:8px;color:var(--pine);width:100%;min-width:0;background:transparent;border:0;font-size:18px;height:30px;padding:0}
+/* 統一按鈕外觀。 */
 .btn,.btn:focus{border-radius:2px;background:var(--pine);color:#fff;padding:19px 10px;letter-spacing:.13em}
+/* 設定 .btn:hover 的背景、文字顏色。 */
 .btn:hover{background:#245749;color:white}
+/* 設定 .btn svg 的margin-right、文字顏色。 */
 .btn svg{margin-right:6px;color:var(--gold)}
+/* 設定 #rooms 的內距、捲動邊距。 */
 #rooms{padding:64px 0 90px;scroll-margin:5px}
+/* 設定 h2 的文字大小、外距。 */
 h2{font-size:36px;margin:0}
+/* 設定 #notice 的外距、文字顏色。 */
 #notice{margin:14px 0 26px;color:var(--muted)}
+/* 設定 #reset 的文字顏色、背景、邊框、border-bottom、內距。 */
 #reset{color:var(--pine);background:none;border:0;border-bottom:1px solid #bb995f;padding:3px}
+/* 房型卡片使用網格排列。 */
 #list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+/* 設定 article 的背景、邊框、顯示方式、排列方向。 */
 article{background:#fffefa;border:1px solid #e9e2d6;display:flex;flex-direction:column}
+/* 設定 article img 的寬度、長寬比、圖片裁切。 */
 article img{width:100%;aspect-ratio:1.58;object-fit:cover}
+/* 卡片使用 Flex 排列內容。 */
 .info{padding:24px;display:flex;flex-direction:column;flex:1}
+/* 設定 h3 的文字大小、外距。 */
 h3{font-size:24px;margin:0}
+/* 設定 .capacity 的文字大小、文字顏色。 */
 .capacity{font-size:14px;color:var(--muted)}
+/* 設定 .info p 的外距、行高、文字顏色。 */
 .info p{margin:18px 0;line-height:1.85;color:var(--muted)}
+/* 讓房價資訊更醒目。 */
 .price{margin-top:auto;padding-top:16px;border-top:1px solid #e9e2d6}
+/* 設定 .price strong 的字型樣式、文字顏色。 */
 .price strong{font:600 24px Georgia;color:#835d26}
+/* 設定 .total 的外距、字重。 */
 .total{margin:14px 0;font-weight:bold}
+/* 設定 .info .btn 的內距。 */
 .info .btn{padding:11px}
+/* 設定 footer 的內距、文字大小、文字顏色。 */
 footer{padding:28px 0;font-size:14px;color:#e5dac4}
+/* 依裝置寬度調整版面。 */
 @media(max-width:1050px){
+ /* 設定 form 的網格欄位、元件間距。 */
  form{grid-template-columns:1fr 1fr;gap:20px}
+ /* 設定 label 的內距、邊框。 */
  label{padding:0;border:0}
+ /* 設定 form button 的網格位置。 */
  form button{grid-column:1/-1}
+ /* 設定 #list 的網格欄位。 */
  #list{grid-template-columns:1fr 1fr}
 }
+/* 手機版縮小間距及調整排版。 */
 @media(max-width:720px){
+ /* 設定 nav 的最小高度。 */
  nav{min-height:70px}
+ /* 設定 .brand 的文字大小、元件間距。 */
  .brand{font-size:17px;gap:5px}
+ /* 設定 .brand svg 的寬度。 */
  .brand svg{width:29px}
+ /* 設定 .brand small 的文字大小。 */
  .brand small{font-size:7px}
+ /* 設定 .links 的文字大小、元件間距、字距。 */
  .links{font-size:13px;gap:12px;letter-spacing:0}
+ /* 設定 .booking 的內距。 */
  .booking{padding:7px}
+ /* 設定 .hero 的最小高度、內距、background-position。 */
  .hero{min-height:370px;padding:60px 0 100px;background-position:61% center}
+ /* 設定 h1 的文字大小。 */
  h1{font-size:clamp(28px,8vw,42px)}
+ /* 設定 .intro 的文字大小、最大寬度。 */
  .intro{font-size:14px;max-width:26em}
+ /* 設定 form 的margin-top、內距、元件間距。 */
  form{margin-top:-44px;padding:20px 16px;gap:18px 12px}
+ /* 設定 label 的文字大小。 */
  label{font-size:13px}
+ /* 設定 input 的文字大小。 */
  input{font-size:16px}
+ /* 設定 .btn 的內距。 */
  .btn{padding:14px}
+ /* 設定 #rooms 的內距。 */
  #rooms{padding:42px 0}
+ /* 設定 #list 的網格欄位。 */
  #list{grid-template-columns:1fr}
+ /* 設定 h2 的文字大小。 */
  h2{font-size:30px}
 }
+/* 符合這個螢幕寬度條件時，套用下方響應式樣式。 */
 @media(max-width:370px){.brand svg{display:none}.links{gap:7px}form{grid-template-columns:1fr}}
 
 /* 訂房摘要與房客表單 */
+/* 設定 .stay 的最大寬度、內距。 */
 .stay{max-width:990px;padding:60px 0}
+/* 設定 .stay h1 的文字大小。 */
 .stay h1{font-size:clamp(30px,4vw,42px)}
+/* 設定 .stay h2 的文字大小。 */
 .stay h2{font-size:24px}
+/* 設定入住資訊的網格。 */
 .stay-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:26px;align-items:start}
+/* 設定 .panel,#guest 的背景、border-top、內距、陰影。 */
 .panel,#guest{background:#fffefa;border-top:3px solid var(--gold);padding:32px;box-shadow:0 10px 35px #152c2212}
+/* 設定 .panel dl 的顯示方式、網格欄位、元件間距、外距。 */
 .panel dl{display:grid;grid-template-columns:auto 1fr;gap:16px;margin:28px 0}
+/* 設定 .panel dt 的字重、文字顏色。 */
 .panel dt{font-weight:400;color:var(--muted)}
+/* 設定 .panel dd 的外距、文字對齊、overflow-wrap。 */
 .panel dd{margin:0;text-align:right;overflow-wrap:anywhere}
+/* 設定 .panel strong 的顯示方式、margin-top。 */
 .panel strong{display:block;margin-top:6px}
+/* 設定 .back 的顯示方式、文字顏色、margin-top、文字裝飾。 */
 .back{display:inline-block;color:var(--pine);margin-top:24px;text-decoration:underline}
+/* 設定 .back:hover 的文字顏色。 */
 .back:hover{color:#835d26}
+/* 統一表單欄位樣式。 */
 #guest{margin:0;grid-template-columns:1fr 1fr;gap:20px}
+/* 設定 #guest h2,.wide 的網格位置。 */
 #guest h2,.wide{grid-column:1/-1}
+/* 設定 #guest label 的邊框、內距。 */
 #guest label{border:0;padding:0}
+/* 設定 #guest input 的邊框、高度、內距、文字大小。 */
 #guest input{border:1px solid #bcbcae;height:44px;padding:6px 10px;font-size:16px}
+/* 設定 #error 的文字顏色。 */
 #error{color:#992b1e}
+/* 設定 #error:empty 的顯示方式。 */
 #error:empty{display:none}
+/* 設定 #receipt button 的背景、文字顏色、透明度。 */
 #receipt button{background:#eae6da;color:#545e58;opacity:1}
+/* 小螢幕時調整表單配置。 */
 @media(max-width:760px){
+ /* 設定 .stay 的內距。 */
  .stay{padding:32px 0}
+ /* 設定 .stay-grid 的網格欄位、元件間距。 */
  .stay-grid{grid-template-columns:1fr;gap:16px}
+ /* 設定 .panel,#guest 的內距。 */
  .panel,#guest{padding:20px}
+ /* 設定 .panel dl 的元件間距、外距。 */
  .panel dl{gap:8px;margin:18px 0}
 }
 
 /* 課程模擬付款 */
+/* 設定 .simulation 的內距、border-left、背景、margin-bottom。 */
 .simulation{padding:14px 18px;border-left:4px solid var(--gold);background:#f2ead9;margin-bottom:28px}
+/* 設定 #payment 的顯示方式、外距、內距。 */
 #payment{display:block;margin:0;padding:clamp(20px,4vw,32px)}
+/* 設定 #payment legend 的文字大小、字重、margin-bottom。 */
 #payment legend{font-size:22px;font-weight:600;margin-bottom:18px}
+/* 設定 #payment label 的顯示方式、交叉軸對齊、元件間距、邊框、內距、margin-bottom、文字大小、文字顏色、滑鼠指標。 */
 #payment label{display:flex;align-items:center;gap:12px;border:1px solid #ddd6c7;padding:14px;margin-bottom:12px;font-size:16px;color:var(--pine);cursor:pointer}
+/* 設定 #payment label:has(:checked) 的border-color、背景。 */
 #payment label:has(:checked){border-color:var(--pine);background:#f0f5f1}
+/* 設定 #payment input 的高度、寬度、accent-color、外距。 */
 #payment input{height:18px;width:18px;accent-color:var(--pine);margin:0}
+/* 設定 #payment .btn 的margin-top。 */
 #payment .btn{margin-top:8px}
+/* 設定 #paid dl 的column-gap。 */
 #paid dl{column-gap:12px}
+/* 符合這個螢幕寬度條件時，套用下方響應式樣式。 */
 @media(max-width:480px){#paid dl{grid-template-columns:1fr}#paid dd{text-align:left;margin-bottom:8px;font-weight:bold}}
 
 /* 住宿評價與共用導覽 */
+/* 設定 .feedback 的內距。 */
 .feedback{padding:48px 0 80px}
+/* 設定 .review-heading 的顯示方式、交叉軸對齊、主軸對齊、元件間距、換行方式。 */
 .review-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* 設定 .feedback h1 的文字大小、外距。 */
 .feedback h1{font-size:clamp(28px,4vw,44px);margin:8px 0}
+/* 設定 .feedback h2 的文字大小。 */
 .feedback h2{font-size:24px}
+/* 設定 .feedback .btn 的內距。 */
 .feedback .btn{padding:13px}
+/* 設定 #overall 的文字顏色、外距。 */
 #overall{color:#865f22;margin:16px 0 24px}
+/* 設計評價分數區域。 */
 #scores,.review-layout{display:grid;gap:14px}
+/* 設定 #scores 的網格欄位、margin-bottom。 */
 #scores{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));margin-bottom:40px}
+/* 設定 #scores button 的背景、文字對齊、內距、邊框、文字顏色。 */
 #scores button{background:#fffefa;text-align:left;padding:18px;border:1px solid #ded7ca;color:var(--pine)}
+/* 設定 #scores span 的顯示方式、文字顏色、margin-top、文字大小。 */
 #scores span{display:block;color:#875f20;margin-top:10px;font-size:14px}
+/* 設定 #scores button:is(:hover,[aria-pressed=true]) 的背景、文字顏色。 */
 #scores button:is(:hover,[aria-pressed=true]){background:var(--pine);color:white}
+/* 設定 #scores button:is(:hover,[aria-pressed=true]) span 的文字顏色。 */
 #scores button:is(:hover,[aria-pressed=true]) span{color:var(--gold)}
+/* 設定評價頁的內容配置。 */
 .review-layout{grid-template-columns:minmax(0,1.4fr) minmax(330px,1fr);gap:36px;align-items:start}
+/* 設定 .all-reviews 的邊框、border-bottom、背景、文字顏色、內距。 */
 .all-reviews{border:0;border-bottom:1px solid #ad8d56;background:none;color:var(--pine);padding:6px 0}
+/* 設定 #comments 的margin-top。 */
 #comments{margin-top:20px}
+/* 設定 #comments article 的內距、外距。 */
 #comments article{padding:22px;margin:14px 0}
+/* 設定 #comments h3 的文字大小。 */
 #comments h3{font-size:19px}
+/* 設定 #comments strong 的文字顏色、外距、字距。 */
 #comments strong{color:#956b2a;margin:8px 0;letter-spacing:.12em}
+/* 控制內容超出時的顯示。 */
 #comments p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+/* 設定 #comments small,#review-form p 的文字顏色、文字大小。 */
 #comments small,#review-form p{color:var(--muted);font-size:14px}
+/* 設定 #review-form 的外距、顯示方式、內距。 */
 #review-form{margin:0;display:block;padding:26px}
+/* 設定 #review-form label,#review-form legend 的顯示方式、內距、邊框、寬度、外距、文字大小、文字顏色。 */
 #review-form label,#review-form legend{display:block;padding:0;border:0;width:100%;margin:14px 0 0;font-size:15px;color:var(--pine)}
+/* 設定 #review-form p 的外距。 */
 #review-form p{margin:12px 0}
+/* 設定 #review-form input:not([type=radio]),#review-form textarea 的邊框、寬度、margin-top、背景、文字大小、內距、高度。 */
 #review-form input:not([type=radio]),#review-form textarea{border:1px solid #beb9ab;width:100%;margin-top:6px;background:white;font-size:16px;padding:9px;height:auto}
+/* 評價星星相關樣式。 */
 #stars{display:flex;width:fit-content}
+/* 設定 #stars label 的定位方式、寬度、外距、文字大小、滑鼠指標、文字對齊、文字顏色。 */
 #stars label{position:relative;width:44px;margin:0;font-size:34px;cursor:pointer;text-align:center;color:#796134}
+/* 設定 #stars input 的定位方式、inset、外距、透明度、高度、滑鼠指標。 */
 #stars input{position:absolute;inset:0;margin:0;opacity:0;height:100%;cursor:pointer}
+/* 設定 #stars span 的文字顏色。 */
 #stars span{color:#c9c4b7}
+/* 設定 #stars label:has(:checked) span,#stars label:has(~ label :checked… 的文字顏色。 */
 #stars label:has(:checked) span,#stars label:has(~ label :checked) span{color:#a37222}
+/* 設定 #stars:has(label:hover) label span 的文字顏色。 */
 #stars:has(label:hover) label span{color:#c9c4b7}
+/* 設定 #stars:has(label:hover) label:is(:hover,:has(~ label:hover)) span 的文字顏色。 */
 #stars:has(label:hover) label:is(:hover,:has(~ label:hover)) span{color:#a37222}
+/* 設定 #stars label:focus-within 的外框。 */
 #stars label:focus-within{outline:2px solid var(--pine)}
+/* 設定 #review-code 的顯示方式、overflow-wrap、文字顏色、內距、背景、user-select。 */
 #review-code{display:block;overflow-wrap:anywhere;color:var(--pine);padding:12px;background:var(--paper);user-select:all}
+/* 依螢幕寬度調整評價版面。 */
 @media(max-width:800px){
+ /* 設定 .review-layout 的網格欄位。 */
  .review-layout{grid-template-columns:100%}
+ /* 設定 #scores 的網格欄位、元件間距。 */
  #scores{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ /* 設定 #scores button 的內距。 */
  #scores button{padding:12px}
+ /* 設定 #scores span 的文字大小。 */
  #scores span{font-size:13px}
 }
+/* 符合這個螢幕寬度條件時，套用下方響應式樣式。 */
 @media(max-width:620px){
+ /* 設定 nav.wrap 的排列方向、內距、元件間距。 */
  nav.wrap{flex-direction:column;padding:10px 0;gap:8px}
+ /* 設定 nav .links 的寬度、主軸對齊、元件間距。 */
  nav .links{width:100%;justify-content:space-between;gap:4px}
+ /* 設定 .feedback 的padding-top。 */
  .feedback{padding-top:30px}
+ /* 設定 #review-form 的內距。 */
  #review-form{padding:18px}
 }
 
 /* 智慧推薦與小螢幕導覽 */
+/* 設定 .suggestions 的內距。 */
 .suggestions{padding:48px 0 80px}
+/* 設定 .suggestions h1 的文字大小。 */
 .suggestions h1{font-size:clamp(30px,4vw,44px)}
+/* 設定 .suggestions h2 的文字大小、margin-top。 */
 .suggestions h2{font-size:25px;margin-top:36px}
+/* 推薦相關的卡片與文字樣式。 */
 #recommend{margin-top:26px;grid-template-columns:1fr 1fr .65fr;gap:18px 24px}
+/* 設定 #recommend label 的內距、邊框。 */
 #recommend label{padding:0;border:0}
+/* 設定 #recommend input,#recommend textarea 的背景、邊框、內距、寬度、高度、文字大小、顯示方式、margin-top、文字顏色。 */
 #recommend input,#recommend textarea{background:#fff;border:1px solid #cfcabb;padding:10px;width:100%;height:auto;font-size:16px;display:block;margin-top:6px;color:var(--pine)}
+/* 設定 #recommend .request,.examples 的網格位置。 */
 #recommend .request,.examples{grid-column:1/-1}
+/* 設定 .examples 的顯示方式、換行方式、元件間距。 */
 .examples{display:flex;flex-wrap:wrap;gap:8px}
+/* 設定 .examples button 的邊框、圓角、文字大小、內距、背景、文字顏色。 */
 .examples button{border:1px solid #c9ad77;border-radius:20px;font-size:14px;padding:7px 14px;background:#fffaf0;color:var(--pine)}
+/* 設定 .examples button:hover 的背景。 */
 .examples button:hover{background:#eee2ca}
+/* 設定 #recommend .btn 的網格位置。 */
 #recommend .btn{grid-column:auto}
+/* 設定 #recommend small 的文字顏色。 */
 #recommend small{color:var(--muted)}
+/* 設定 .suggestions .score 的文字顏色。 */
 .suggestions .score{color:#865d24}
+/* 設定 .suggestions .info .why 的背景、border-left、內距、文字大小。 */
 .suggestions .info .why{background:var(--paper);border-left:3px solid var(--gold);padding:10px;font-size:15px}
+/* 符合這個螢幕寬度條件時，套用下方響應式樣式。 */
 @media(max-width:920px){
+ /* 設定 nav .links 的元件間距、文字大小。 */
  nav .links{gap:12px;font-size:14px}
+ /* 設定 nav .booking 的內距。 */
  nav .booking{padding:7px}
 }
+/* 符合這個螢幕寬度條件時，套用下方響應式樣式。 */
 @media(max-width:760px){
+ /* 設定 nav.wrap 的排列方向、內距、元件間距。 */
  nav.wrap{flex-direction:column;padding:12px 0;gap:10px}
+ /* 設定 nav .links 的寬度、主軸對齊、換行方式、元件間距。 */
  nav .links{width:100%;justify-content:center;flex-wrap:wrap;gap:8px 15px}
+ /* 設定 #recommend 的內距、元件間距。 */
  #recommend{padding:18px;gap:12px}
+ /* 設定 #recommend small,#recommend .btn 的網格位置。 */
  #recommend small,#recommend .btn{grid-column:1/-1}
+ /* 設定 .suggestions 的padding-top。 */
  .suggestions{padding-top:28px}
 }
+/* 符合這個螢幕寬度條件時，套用下方響應式樣式。 */
 @media(max-width:450px){
+ /* 設定 nav .links 的文字大小、元件間距、字距。 */
  nav .links{font-size:13px;gap:8px 10px;letter-spacing:0}
+ /* 設定 #recommend 的網格欄位。 */
  #recommend{grid-template-columns:100%}
 }
 
 
 /* V2.0：AI 直接訂房、硬性防離題提示、營收分析與刪除按鈕 */
+/* AI 防護訊息區的顯示樣式。 */
 .guardrail-banner{margin:18px 0 8px;padding:14px 18px;border-left:4px solid #9e2a2b;background:#fdf2f2;color:#6c1d1e;font-size:15px;line-height:1.7}
+/* 設定 AI 搜尋表單的配置。 */
 #ai-recommend{margin-top:20px;grid-template-columns:1fr 1fr .65fr;gap:18px 24px}
+/* 設定 #ai-recommend label 的內距、邊框。 */
 #ai-recommend label{padding:0;border:0}
+/* 設定 #ai-recommend input,#ai-recommend textarea 的背景、邊框、內距、寬度、高度、文字大小、顯示方式、margin-top、文字顏色。 */
 #ai-recommend input,#ai-recommend textarea{background:#fff;border:1px solid #cfcabb;padding:10px;width:100%;height:auto;font-size:16px;display:block;margin-top:6px;color:var(--pine)}
+/* 設定 #ai-recommend .request 的網格位置。 */
 #ai-recommend .request{grid-column:1/-1}
+/* 設定 #ai-recommend small 的文字顏色。 */
 #ai-recommend small{color:var(--muted)}
+/* 設定 .examples button.test-reject 的border-color、背景、文字顏色。 */
 .examples button.test-reject{border-color:#b84a4a;background:#fdf2f2;color:#8a2323}
+/* 設定 .examples button.test-reject:hover 的背景。 */
 .examples button.test-reject:hover{background:#f7dede}
+/* 被拒絕或失敗的提示文字。 */
 .rejected-title{color:#9e2a2b}
+/* 設定 .rejected-box 的border-left、背景、文字顏色、內距。 */
 .rejected-box{border-left:4px solid #9e2a2b;background:#fdf2f2;color:#7a1c1d;padding:14px 18px}
+/* 設定 .inline-guest-grid 的外距、顯示方式、網格欄位、元件間距、內距、border-top、陰影、背景。 */
 .inline-guest-grid{margin:0!important;display:grid!important;grid-template-columns:1fr 1fr;gap:16px;padding:0!important;border-top:0!important;box-shadow:none!important;background:transparent!important}
+/* 設定 .inline-guest-grid label 的邊框、內距。 */
 .inline-guest-grid label{border:0;padding:0}
+/* 設定 .inline-guest-grid input 的邊框、高度、內距、文字大小、背景。 */
 .inline-guest-grid input{border:1px solid #bcbcae;height:42px;padding:6px 10px;font-size:16px;background:#fff}
+/* 設定 #direct-error 的文字顏色。 */
 #direct-error{color:#992b1e}
+/* 設定 #direct-error:empty 的顯示方式。 */
 #direct-error:empty{display:none}
+/* 設定 .btn-outline-danger 的邊框、背景、文字顏色、內距、圓角、字距、滑鼠指標。 */
 .btn-outline-danger{border:1px solid #a83232;background:#fff;color:#8f2424;padding:12px;border-radius:2px;letter-spacing:.06em;cursor:pointer}
+/* 設定 .btn-outline-danger:hover 的背景、文字顏色。 */
 .btn-outline-danger:hover{background:#fdf2f2;color:#6c1d1e}
+/* 設定 .btn-outline-danger:disabled 的透明度、滑鼠指標。 */
 .btn-outline-danger:disabled{opacity:.55;cursor:not-allowed}
 
 /* 營收報表與空房判定分析頁 */
+/* 設定 .analytics-page 的內距。 */
 .analytics-page{padding:48px 0 80px}
+/* 設定 .analytics-page h1 的文字大小、外距。 */
 .analytics-page h1{font-size:clamp(28px,4vw,44px);margin:10px 0 12px}
+/* 設定 .analytics-page h2 的文字大小、margin-bottom。 */
 .analytics-page h2{font-size:23px;margin-bottom:10px}
+/* 設定 .intro-muted,.muted-note 的文字顏色、行高。 */
 .intro-muted,.muted-note{color:var(--muted);line-height:1.7}
+/* 房況統計卡的樣式。 */
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:24px}
+/* 設定 .kpi 的內距。 */
 .kpi{padding:22px}
+/* 設定 .kpi small 的文字顏色、顯示方式、margin-bottom。 */
 .kpi small{color:var(--muted);display:block;margin-bottom:8px}
+/* 設定 .kpi strong 的字型樣式、文字顏色。 */
 .kpi strong{font:600 26px Georgia,"Microsoft JhengHei",sans-serif;color:var(--pine)}
+/* 設定房況表格的欄位外觀。 */
 .data-table{width:100%;border-collapse:collapse;font-size:15px}
+/* 設定 .data-table th,.data-table td 的內距、border-bottom、文字對齊、空白與換行。 */
 .data-table th,.data-table td{padding:11px 12px;border-bottom:1px solid #e4ddd0;text-align:left;white-space:nowrap}
+/* 設定 .data-table th 的背景、文字顏色、字重。 */
 .data-table th{background:#f3eee3;color:var(--pine);font-weight:600}
+/* 設定 .analytics-two-col 的顯示方式、網格欄位、元件間距。 */
 .analytics-two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+/* 查詢方式或操作區的樣式。 */
 .method-box{background:var(--paper);border-left:4px solid var(--gold);padding:16px 20px;line-height:1.75}
+/* 設定 .formula 的背景、文字顏色、內距、圓角、水平溢出。 */
 .formula{background:#102a24;color:#f5e6c8;padding:10px 14px;border-radius:4px;overflow-x:auto}
+/* 設定 .formula code 的文字顏色。 */
 .formula code{color:#f5e6c8}
+/* 設定 .inline-tester 的外距、顯示方式、網格欄位、元件間距、內距、border-top。 */
 .inline-tester{margin:0!important;display:grid!important;grid-template-columns:1fr 1fr .8fr 180px;gap:14px;padding:18px!important;border-top:2px solid var(--gold)!important}
+/* 設定 .inline-tester label 的內距、邊框。 */
 .inline-tester label{padding:0;border:0}
+/* 設定 .inline-tester input 的邊框、高度、內距、背景、文字大小。 */
 .inline-tester input{border:1px solid #cfcabb;height:38px;padding:4px 8px;background:#fff;font-size:15px}
+/* 設定 .avail-chip-grid 的顯示方式、網格欄位、元件間距。 */
 .avail-chip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+/* 設定 .avail-chip 的內距、背景、邊框、顯示方式、排列方向、元件間距、文字顏色。 */
 .avail-chip{padding:14px 16px;background:var(--paper);border:1px solid #ddd6c7;display:flex;flex-direction:column;gap:4px;color:var(--pine)}
+/* 設定 .avail-chip:hover 的border-color、背景、文字顏色。 */
 .avail-chip:hover{border-color:var(--pine);background:#f0f5f1;color:var(--pine)}
+/* 設定 .avail-chip strong 的文字大小。 */
 .avail-chip strong{font-size:18px}
+/* 設定 .avail-chip span 的文字大小、文字顏色。 */
 .avail-chip span{font-size:14px;color:var(--muted)}
 
 /* 營運儀表板：日期區間篩選、每日長條圖、定價與營收分組表、樓層房態色塊圖 */
+/* 設定 .filter-toolbar 的內距。 */
 .filter-toolbar{padding:20px 24px}
+/* 設定 .range-form 的外距、內距、邊框、陰影、背景、顯示方式、網格欄位、元件間距、交叉軸對齊。 */
 .range-form{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;display:grid!important;grid-template-columns:1fr 1fr 140px;gap:14px;align-items:end}
+/* 設定 .range-form label 的內距、邊框。 */
 .range-form label{padding:0;border:0}
+/* 設定 .range-form input,.target-date-picker input,.compact-avail-form i… 的邊框、高度、內距、背景、文字大小。 */
 .range-form input,.target-date-picker input,.compact-avail-form input{border:1px solid #cfcabb;height:40px;padding:4px 10px;background:#fff;font-size:15px}
+/* 設定 .range-form .btn 的內距、高度。 */
 .range-form .btn{padding:10px 14px;height:40px}
+/* 設定 .preset-group 的顯示方式、換行方式、元件間距、margin-top。 */
 .preset-group{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+/* 設定 .preset-btn 的邊框、背景、文字顏色、內距、圓角、文字大小、滑鼠指標。 */
 .preset-btn{border:1px solid #c9ad77;background:#fffaf0;color:var(--pine);padding:6px 14px;border-radius:20px;font-size:14px;cursor:pointer}
+/* 設定 .preset-btn:hover 的背景。 */
 .preset-btn:hover{background:#eee2ca}
+/* 設定 .preset-btn.active 的背景、border-color、文字顏色。 */
 .preset-btn.active{background:var(--pine);border-color:var(--pine);color:#fff}
+/* 設定 .kpi-sub 的顯示方式、文字大小、文字顏色、margin-top。 */
 .kpi-sub{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+/* 設定 .section-head 的顯示方式、主軸對齊、交叉軸對齊、元件間距、換行方式。 */
 .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+/* 設定 .summary-badge 的背景、文字顏色、內距、圓角、文字大小、字重。 */
 .summary-badge{background:#f3eee3;color:var(--pine);padding:6px 12px;border-radius:20px;font-size:14px;font-weight:600}
+/* 設定 .daily-chart 的顯示方式、交叉軸對齊、元件間距、高度、內距、背景、邊框、圓角、水平溢出。 */
 .daily-chart{display:flex;align-items:flex-end;gap:4px;height:210px;padding:18px 12px 6px;background:var(--paper);border:1px solid #e4ddd0;border-radius:4px;overflow-x:auto}
+/* 設定 .chart-col 的彈性配置、最小寬度、高度、顯示方式、排列方向、交叉軸對齊、主軸對齊。 */
 .chart-col{flex:1 1 0;min-width:10px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+/* 設定 .chart-bar-wrap 的寬度、彈性配置、顯示方式、交叉軸對齊、主軸對齊。 */
 .chart-bar-wrap{width:100%;flex:1;display:flex;align-items:flex-end;justify-content:center}
+/* 設定 .chart-bar 的寬度、最大寬度、背景、圓角、過渡動畫。 */
 .chart-bar{width:76%;max-width:28px;background:linear-gradient(180deg,#1d5c4f 0%,#103b33 100%);border-radius:3px 3px 0 0;transition:opacity .15s}
+/* 設定 .chart-bar.empty 的背景、圓角。 */
 .chart-bar.empty{background:#ddd6c7;border-radius:1px}
+/* 設定 .chart-col:hover .chart-bar 的背景。 */
 .chart-col:hover .chart-bar{background:linear-gradient(180deg,#c9a25e 0%,#9b7534 100%)}
+/* 設定 .chart-label 的高度、文字大小、文字顏色、margin-top、空白與換行。 */
 .chart-label{height:18px;font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
+/* 設定 .daily-details summary 的滑鼠指標、文字顏色、字重、文字大小。 */
 .daily-details summary{cursor:pointer;color:var(--pine);font-weight:600;font-size:14px}
+/* 設定 .grouped-table .group-header-row th 的文字對齊、文字大小、字距、border-bottom。 */
 .grouped-table .group-header-row th{text-align:center;font-size:13px;letter-spacing:.08em;border-bottom:2px solid #d7cebd}
+/* 設定 .th-group-price 的背景、文字顏色、border-right。 */
 .th-group-price{background:#f6efe0!important;color:#6e501f!important;border-right:2px solid #d7cebd}
+/* 設定 .th-group-rev 的背景、文字顏色。 */
 .th-group-rev{background:#e9f1ee!important;color:#103b33!important}
+/* 設定 .col-divider-right 的border-right。 */
 .col-divider-right{border-right:2px solid #d7cebd!important}
+/* 設定 .price-cell 的文字顏色、字重、背景。 */
 .price-cell{color:#7c5820;font-weight:600;background:#fcf9f2}
+/* 設定 .rev-cell 的字重、文字顏色。 */
 .rev-cell{font-weight:700;color:var(--pine)}
+/* 設定 .target-date-picker 的邊框、內距、文字大小、文字顏色、最小寬度。 */
 .target-date-picker{border:0;padding:0;font-size:14px;color:var(--muted);min-width:180px}
+/* 房態圖例的樣式。 */
 .rack-legend{display:flex;flex-wrap:wrap;gap:10px}
+/* 設定 .legend-item 的顯示方式、交叉軸對齊、元件間距、內距、圓角、文字大小、字重、邊框。 */
 .legend-item{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:600;border:1px solid transparent}
+/* 設定 .legend-item i 的顯示方式、寬度、高度、圓角。 */
 .legend-item i{display:inline-block;width:10px;height:10px;border-radius:50%}
+/* 依不同房態設定顏色。 */
 .st-available{background:#e8f5ee;color:#165c39;border-color:#b8dec8}
+/* 設定 .st-available i,.seg-available 的背景。 */
 .st-available i,.seg-available{background:#1f7a4c}
+/* 設定 .st-occupied 的背景、文字顏色、border-color。 */
 .st-occupied{background:#e8f1fb;color:#164a82;border-color:#b7d1ef}
+/* 設定 .st-occupied i,.seg-occupied 的背景。 */
 .st-occupied i,.seg-occupied{background:#1d5fa7}
+/* 設定 .st-cleaning 的背景、文字顏色、border-color。 */
 .st-cleaning{background:#fef5e4;color:#8a5600;border-color:#f0d29c}
+/* 設定 .st-cleaning i,.seg-cleaning 的背景。 */
 .st-cleaning i,.seg-cleaning{background:#d48806}
+/* 設定 .st-maintenance 的背景、文字顏色、border-color。 */
 .st-maintenance{background:#fdeceb;color:#931e15;border-color:#efc0bc}
+/* 設定 .st-maintenance i,.seg-maintenance 的背景。 */
 .st-maintenance i,.seg-maintenance{background:#c0392b}
+/* 設定 .th-st-available 的文字顏色。 */
 .th-st-available{color:#165c39!important}
+/* 設定 .th-st-occupied 的文字顏色。 */
 .th-st-occupied{color:#164a82!important}
+/* 設定 .th-st-cleaning 的文字顏色。 */
 .th-st-cleaning{color:#8a5600!important}
+/* 設定 .th-st-maintenance 的文字顏色。 */
 .th-st-maintenance{color:#931e15!important}
+/* 設定 .count-pill 的顯示方式、最小寬度、文字對齊、內距、圓角、文字大小、字重、邊框。 */
 .count-pill{display:inline-block;min-width:28px;text-align:center;padding:2px 9px;border-radius:12px;font-size:13px;font-weight:700;border:1px solid transparent}
+/* 設定 .count-pill.zero 的背景、文字顏色、字重。 */
 .count-pill.zero{background:#f2eee6;color:#9aa39e;font-weight:400}
+/* 以堆疊色塊呈現房況佔比。 */
 .stack-bar{display:flex;width:130px;height:12px;border-radius:6px;overflow:hidden;background:#ece7dc}
+/* 設定 .stack-bar span 的顯示方式、高度。 */
 .stack-bar span{display:block;height:100%}
+/* 設定 .pivot-total-row td 的背景、border-top。 */
 .pivot-total-row td{background:#f3eee3;border-top:2px solid #c9beaa}
+/* 房間依樓層排列的樣式。 */
 .room-rack{display:flex;flex-direction:column;gap:12px}
+/* 設定 .rack-floor-row 的顯示方式、網格欄位、元件間距、交叉軸對齊。 */
 .rack-floor-row{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:stretch}
+/* 設定 .rack-floor-label 的顯示方式、交叉軸對齊、主軸對齊、背景、文字顏色、字型、文字大小、字重、圓角。 */
 .rack-floor-label{display:flex;align-items:center;justify-content:center;background:var(--pine);color:var(--gold);font-family:Georgia,serif;font-size:18px;font-weight:700;border-radius:4px}
+/* 設定 .rack-cards 的顯示方式、網格欄位、元件間距。 */
 .rack-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+/* 設定 .rack-card 的邊框、border-left-width、圓角、內距、顯示方式、排列方向、元件間距。 */
 .rack-card{border:1px solid;border-left-width:5px;border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+/* 設定 .rack-card.st-available 的border-left-color。 */
 .rack-card.st-available{border-left-color:#1f7a4c}
+/* 設定 .rack-card.st-occupied 的border-left-color。 */
 .rack-card.st-occupied{border-left-color:#1d5fa7}
+/* 設定 .rack-card.st-cleaning 的border-left-color。 */
 .rack-card.st-cleaning{border-left-color:#d48806}
+/* 設定 .rack-card.st-maintenance 的border-left-color。 */
 .rack-card.st-maintenance{border-left-color:#c0392b}
+/* 設定 .rack-card-top 的顯示方式、主軸對齊、交叉軸對齊、元件間距。 */
 .rack-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* 設定 .rack-card-top strong 的文字大小、字型。 */
 .rack-card-top strong{font-size:20px;font-family:Georgia,serif}
+/* 設定 .rack-status-text 的文字大小、字重。 */
 .rack-status-text{font-size:12px;font-weight:700}
+/* 設定 .rack-type 的文字大小、透明度。 */
 .rack-type{font-size:13px;opacity:.92}
+/* 設定 .rack-stay 的文字大小、margin-top、字重、透明度。 */
 .rack-stay{font-size:12px;margin-top:2px;font-weight:600;opacity:.9}
+/* 設定 .compact-avail-form 的外距、內距、邊框、陰影、背景、顯示方式、網格欄位、元件間距。 */
 .compact-avail-form{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;display:grid!important;grid-template-columns:1fr 1fr;gap:12px}
+/* 設定 .compact-avail-form label 的內距、邊框。 */
 .compact-avail-form label{padding:0;border:0}
+/* 設定 .compact-avail-form .btn 的內距、個別對齊。 */
 .compact-avail-form .btn{padding:10px;align-self:end}
+/* 小螢幕時調整房況頁。 */
 @media(max-width:860px){
+ /* 設定 .analytics-two-col,.inline-tester,.inline-guest-grid,.range-form,… 的網格欄位。 */
  .analytics-two-col,.inline-tester,.inline-guest-grid,.range-form,.compact-avail-form{grid-template-columns:1fr}
+ /* 設定 #ai-recommend,#recommend 的網格欄位。 */
  #ai-recommend,#recommend{grid-template-columns:1fr}
+ /* 設定 .rack-floor-row 的網格欄位。 */
  .rack-floor-row{grid-template-columns:1fr}
+ /* 設定 .rack-floor-label 的內距、文字大小。 */
  .rack-floor-label{padding:6px;font-size:15px}
 }
 
 /* ============================================================================
  * V3.0 Option A：房型內頁、即時房態立即下訂、我的訂房、三模式評價、統一行動導覽
  * ============================================================================ */
+/* 設定 input, select, textarea 的文字大小。 */
 input, select, textarea { font-size: 16px !important; }
+/* V3 版共用的視覺設定。 */
 .v3-page { padding: 48px 0 80px; }
+/* 設定 .v3-page h1 的文字大小、外距。 */
 .v3-page h1 { font-size: clamp(28px, 4vw, 44px); margin: 10px 0 12px; }
+/* 設定 .v3-page h2 的文字大小、margin-bottom。 */
 .v3-page h2 { font-size: 22px; margin-bottom: 10px; }
+/* 調整這組樣式：.btn-outline-pine {。 */
 .btn-outline-pine {
+  /* 設定 背景、文字顏色。 */
   border: 1px solid var(--pine); background: #fff; color: var(--pine);
+  /* 設定 圓角、字重、文字裝飾。 */
   padding: 10px 14px; border-radius: 2px; font-weight: 600; text-decoration: none;
+  /* 設定 交叉軸對齊、主軸對齊。 */
   display: inline-flex; align-items: center; justify-content: center;
 }
+/* 設定 .btn-outline-pine:hover 的背景、文字顏色。 */
 .btn-outline-pine:hover { background: var(--pine); color: #fff; }
+/* 設定 .back-link 的文字顏色、文字裝飾、字重。 */
 .back-link { color: var(--pine); text-decoration: underline; font-weight: 600; }
 
 /* 房型總覽與詳細內頁 */
+/* 房型目錄的版面。 */
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 24px; }
+/* 設定 .catalog-card 的背景、邊框、顯示方式、排列方向。 */
 .catalog-card { background: #fffefa; border: 1px solid #e9e2d6; display: flex; flex-direction: column; }
+/* 設定 .catalog-card img 的寬度、長寬比、圖片裁切。 */
 .catalog-card img { width: 100%; aspect-ratio: 1.58; object-fit: cover; }
+/* 設定 .catalog-card h2 的文字大小、外距。 */
 .catalog-card h2 { font-size: 23px; margin: 0; }
+/* 設定 .spec-line 的文字大小、文字顏色、外距、行高。 */
 .spec-line { font-size: 14px; color: var(--pine); margin: 6px 0 !important; line-height: 1.6 !important; }
+/* 設定 .amenity-chips 的顯示方式、換行方式、元件間距。 */
 .amenity-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 設定 .amenity-chip 的背景、文字顏色、邊框、內距、圓角、文字大小、字重。 */
 .amenity-chip { background: #eef4f0; color: var(--pine); border: 1px solid #cce0d4; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; }
+/* 設定 .amenity-chip.muted 的背景、文字顏色、border-color。 */
 .amenity-chip.muted { background: #f3eee3; color: var(--muted); border-color: #dfd7c7; }
+/* 房型詳細資訊的版面。 */
 .detail-hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: stretch; }
+/* 設定 .detail-photo 的寬度、高度、最小高度、圖片裁切、邊框。 */
 .detail-photo { width: 100%; height: 100%; min-height: 360px; object-fit: cover; border: 1px solid #e4ddd0; }
+/* 設定 .detail-summary 的顯示方式、排列方向、主軸對齊。 */
 .detail-summary { display: flex; flex-direction: column; justify-content: space-between; }
+/* 設定 .detail-price strong 的字型樣式、文字顏色。 */
 .detail-price strong { font: 600 28px Georgia, serif; color: #835d26; }
+/* 設定 .detail-specs 的顯示方式、網格欄位、元件間距、外距。 */
 .detail-specs { display: grid; grid-template-columns: 96px 1fr; gap: 10px 14px; margin: 12px 0; }
+/* 設定 .detail-specs dt 的文字顏色、字重。 */
 .detail-specs dt { color: var(--muted); font-weight: 400; }
+/* 設定 .detail-specs dd 的外距、文字對齊。 */
 .detail-specs dd { margin: 0; text-align: left; }
+/* 設定 .detail-intro 的文字大小、行高、文字顏色。 */
 .detail-intro { font-size: 16px; line-height: 1.9; color: #2b3a35; }
+/* 設施依群組呈現的樣式。 */
 .amenity-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+/* 設定 .amenity-group 的背景、邊框、內距、圓角。 */
 .amenity-group { background: var(--paper); border: 1px solid #e4ddd0; padding: 14px 16px; border-radius: 4px; }
+/* 設定 .amenity-group h3 的文字大小、文字顏色、border-bottom、padding-bottom、margin-bottom。 */
 .amenity-group h3 { font-size: 16px; color: var(--pine); border-bottom: 2px solid var(--gold); padding-bottom: 6px; margin-bottom: 10px; }
+/* 設定 .amenity-group ul 的清單樣式、內距、外距、顯示方式、排列方向、元件間距。 */
 .amenity-group ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+/* 設定 .amenity-group li strong 的顯示方式、文字大小、文字顏色。 */
 .amenity-group li strong { display: block; font-size: 14.5px; color: var(--pine); }
+/* 設定 .amenity-group li span 的顯示方式、文字大小、文字顏色。 */
 .amenity-group li span { display: block; font-size: 13px; color: var(--muted); }
+/* 設定 .schedule-list 的顯示方式、換行方式、元件間距。 */
 .schedule-list { display: flex; flex-wrap: wrap; gap: 10px; }
+/* 設定 .schedule-pill 的內距、圓角、文字大小、邊框。 */
 .schedule-pill { padding: 8px 14px; border-radius: 6px; font-size: 13.5px; border: 1px solid transparent; }
+/* 評價區塊的樣式。 */
 .detail-reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+/* 設定 .review-card-inline 的背景、邊框、內距、圓角。 */
 .review-card-inline { background: var(--paper); border: 1px solid #e4ddd0; padding: 14px 16px; border-radius: 4px; }
+/* 設定 .stars-text 的文字顏色、字距。 */
 .stars-text { color: #9c6e22; letter-spacing: .1em; }
 
 /* 即時房態儀表板按鈕與查詢列 */
+/* 設定 .rack-filter-form 的外距、內距、邊框、陰影、背景、顯示方式、網格欄位、元件間距、交叉軸對齊。 */
 .rack-filter-form { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; display: grid !important; grid-template-columns: 1fr 1fr 180px; gap: 14px; align-items: end; }
+/* 查詢與篩選區的樣式。 */
 .rack-filter-form label { border: 0; padding: 0; }
+/* 設定 .rack-filter-form input 的邊框、高度、內距、背景。 */
 .rack-filter-form input { border: 1px solid #cfcabb; height: 42px; padding: 6px 10px; background: #fff; }
+/* 設定 .rack-filter-form .btn 的高度、內距。 */
 .rack-filter-form .btn { height: 42px; padding: 8px 12px; }
+/* 房態畫面的操作按鈕。 */
 .rack-actions { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+/* 調整這組樣式：.rack-book-btn {。 */
 .rack-book-btn {
+  /* 設定 背景、文字顏色、文字對齊。 */
   flex: 1; background: #165c39; color: #fff; text-align: center;
+  /* 設定 圓角、文字大小、字重。 */
   padding: 6px 10px; border-radius: 4px; font-size: 13px; font-weight: 700;
 }
+/* 設定 .rack-book-btn:hover 的背景、文字顏色。 */
 .rack-book-btn:hover { background: #0f442a; color: #fff; }
+/* 設定 .rack-detail-link 的文字大小、文字顏色、文字裝飾、內距。 */
 .rack-detail-link { font-size: 12.5px; color: #165c39; text-decoration: underline; padding: 0 4px; }
+/* 設定 .rack-disabled 的文字大小、文字顏色。 */
 .rack-disabled { font-size: 12px; color: var(--muted); }
+/* 設定 .rack-book-mini 的文字顏色、字重、文字大小、文字裝飾。 */
 .rack-book-mini { color: #165c39; font-weight: 700; font-size: 13px; text-decoration: underline; }
+/* 設定 .rack-book-mini.solid 的背景、文字顏色、內距、圓角、文字裝飾、顯示方式。 */
 .rack-book-mini.solid { background: var(--pine); color: #fff; padding: 4px 10px; border-radius: 4px; text-decoration: none; display: inline-block; }
+/* 設定 .rack-book-mini.solid:hover 的背景、文字顏色。 */
 .rack-book-mini.solid:hover { background: #245749; color: #fff; }
 
 /* 確認訂房：預定房號／樓層徽章與切換選單 */
+/* 顯示已分配房間的效果。 */
 .assigned-room-badge { background: #eef6f1; border-left: 4px solid #1f7a4c; padding: 12px 16px; border-radius: 4px; }
+/* 設定 .assigned-room-badge small 的顯示方式、文字顏色、文字大小、字重。 */
 .assigned-room-badge small { display: block; color: #165c39; font-size: 12.5px; font-weight: 600; }
+/* 設定 .assigned-room-badge strong 的文字大小、文字顏色、margin-top、顯示方式。 */
 .assigned-room-badge strong { font-size: 22px; color: var(--pine); margin-top: 2px; display: block; }
+/* 設定 .room-switch-label 的顯示方式、邊框、內距、文字顏色、文字大小。 */
 .room-switch-label { display: block; border: 0; padding: 0; color: var(--muted); font-size: 14px; }
+/* 設定 .room-switch-label select 的顯示方式、寬度、margin-top、內距、邊框、背景、文字顏色、高度。 */
 .room-switch-label select { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid #bcbcae; background: #fff; color: var(--pine); height: 44px; }
 
 /* 我的訂房與評價多模式頁籤 */
+/* 訂單查詢分頁樣式。 */
 .mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 設定 .mode-tab 的邊框、背景、文字顏色、內距、圓角、文字大小、字重、滑鼠指標。 */
 .mode-tab { border: 1px solid #d5ccbc; background: #fff; color: var(--pine); padding: 7px 14px; border-radius: 99px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+/* 設定 .mode-tab:hover 的背景。 */
 .mode-tab:hover { background: #f3ede0; }
+/* 設定 .mode-tab.active 的背景、border-color、文字顏色。 */
 .mode-tab.active { background: var(--pine); border-color: var(--pine); color: #fff; }
+/* 設定 .lookup-form 的外距、內距、邊框、陰影、背景、顯示方式、網格欄位、元件間距、交叉軸對齊。 */
 .lookup-form { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; display: grid !important; grid-template-columns: 1fr 1fr 180px; gap: 14px; align-items: end; }
+/* 設定 .lookup-form label 的邊框、內距。 */
 .lookup-form label { border: 0; padding: 0; }
+/* 設定 .lookup-form input 的邊框、高度、內距、背景。 */
 .lookup-form input { border: 1px solid #cfcabb; height: 44px; padding: 6px 10px; background: #fff; }
+/* 設定 .lookup-form .btn 的高度、內距。 */
 .lookup-form .btn { height: 44px; padding: 8px 12px; }
+/* 設定 .bookings-list 的顯示方式、排列方向、元件間距。 */
 .bookings-list { display: flex; flex-direction: column; gap: 16px; }
+/* 設定 .booking-item h3 的文字大小、外距。 */
 .booking-item h3 { font-size: 19px; margin: 0; }
+/* 設定 .review-submit-panel 的內距。 */
 .review-submit-panel { padding: 24px; }
+/* 設定 #rev-lookup-form, #review-form 的外距、內距、邊框、陰影、背景、顯示方式。 */
 #rev-lookup-form, #review-form { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; display: block !important; }
+/* 設定 #rev-lookup-form label, #review-form label 的顯示方式、邊框、內距、margin-top。 */
 #rev-lookup-form label, #review-form label { display: block; border: 0; padding: 0; margin-top: 10px; }
+/* 設定 #rev-lookup-form input, #review-form input:not([type=radio]), #re… 的寬度、邊框、內距、背景、margin-top、高度。 */
 #rev-lookup-form input, #review-form input:not([type=radio]), #review-form textarea { width: 100%; border: 1px solid #beb9ab; padding: 8px 10px; background: #fff; margin-top: 4px; height: auto; }
+/* 評價訂單選擇器。 */
 .stay-picker { display: flex; flex-direction: column; gap: 8px; }
+/* 設定 .stay-pick-btn 的文字對齊、邊框、背景、內距、圓角、滑鼠指標、顯示方式、排列方向、元件間距。 */
 .stay-pick-btn { text-align: left; border: 1px solid #d5ccbc; background: var(--paper); padding: 10px 12px; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+/* 設定 .stay-pick-btn strong 的文字大小、文字顏色。 */
 .stay-pick-btn strong { font-size: 14px; color: var(--pine); }
+/* 設定 .stay-pick-btn span 的文字大小、文字顏色。 */
 .stay-pick-btn span { font-size: 12.5px; color: var(--muted); }
+/* 設定 .stay-pick-btn.selected 的border-color、背景、陰影。 */
 .stay-pick-btn.selected { border-color: var(--pine); background: #eaf5ee; box-shadow: 0 0 0 2px rgba(16,59,51,.15); }
+/* 設定 .stay-pick-btn.disabled 的透明度、滑鼠指標。 */
 .stay-pick-btn.disabled { opacity: .6; cursor: not-allowed; }
+/* 設定 .selected-stay-banner 的背景、border-left、內距、文字大小、文字顏色、字重。 */
 .selected-stay-banner { background: #eaf5ee; border-left: 4px solid #1f7a4c; padding: 9px 12px; font-size: 13.5px; color: #165c39; font-weight: 600; }
 
 /* 統一行動版導覽（解決先前 3 段 @media 衝突） */
+/* 行動裝置版面調整。 */
 @media (max-width: 960px) {
+  /* 設定 .detail-hero 的網格欄位。 */
   .detail-hero { grid-template-columns: 1fr; }
+  /* 設定 .detail-photo 的最小高度。 */
   .detail-photo { min-height: 260px; }
+  /* 設定 .rack-filter-form, .lookup-form 的網格欄位。 */
   .rack-filter-form, .lookup-form { grid-template-columns: 1fr; }
 }
+/* 符合這個螢幕寬度條件時，套用下方響應式樣式。 */
 @media (max-width: 820px) {
+  /* 設定 header nav.wrap 的排列方向、內距、元件間距、最小高度。 */
   header nav.wrap { flex-direction: column; padding: 12px 0; gap: 10px; min-height: auto; }
+  /* 設定 header nav .links 的寬度、主軸對齊、換行方式、元件間距、文字大小、字距。 */
   header nav .links { width: 100%; justify-content: center; flex-wrap: wrap; gap: 8px 14px; font-size: 14px; letter-spacing: 0; }
+  /* 設定 header nav .booking 的內距。 */
   header nav .booking { padding: 6px 12px; }
 }

@@ -1,49 +1,49 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>飯店訂房系統｜Hotel Booking System</title>
-  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <script defer src="/static/js/room-ui.js"></script>
-  <script defer src="/static/js/rooms.js"></script>
+{# 宣告頁面主要語言及 HTML 結構。 #}<html lang="zh-Hant">
+{# 放置頁面的標題、編碼和資源設定。 #}<head>
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta charset="utf-8">
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta name="viewport" content="width=device-width, initial-scale=1">
+{# 設定瀏覽器分頁顯示的標題。 #}  <title>飯店訂房系統｜Hotel Booking System</title>
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/style.css">
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/room-ui.js"></script>
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/rooms.js"></script>
 </head>
-<body id="home">
-  {% include "nav.html" %}
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <p class="eyebrow">Hotel Booking System</p>
-        <h1>飯店訂房系統</h1>
-        <p class="intro">選擇入住與退房日期，輸入人數，即可查詢空房。<br>也可設定每晚預算，比較各房型的預估住宿總額。</p>
+{# 開始網頁實際顯示的內容。 #}<body id="home">
+{# 由 Jinja 載入共用模板，避免每頁重複寫相同結構。 #}  {% include "nav.html" %}
+{# 建立 main 區塊，整理頁面內容與版面。 #}  <main>
+{# 首頁主視覺區域。 #}    <section class="hero">
+{# 建立 div 區塊（wrap），整理頁面內容與版面。 #}      <div class="wrap">
+{# 顯示說明文字。 #}        <p class="eyebrow">Hotel Booking System</p>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}        <h1>飯店訂房系統</h1>
+{# 顯示說明文字。 #}        <p class="intro">選擇入住與退房日期，輸入人數，即可查詢空房。<br>也可設定每晚預算，比較各房型的預估住宿總額。</p>
       </div>
     </section>
-    <div class="wrap">
-      <form id="search" aria-label="訂房查詢">
-        <label>入住日期<input name="check_in" type="date" required></label>
-        <label>退房日期<input name="check_out" type="date" required></label>
-        <label>入住人數<input name="guests" type="number" value="2" min="1" max="999999999" required></label>
-        <label>每晚預算（NT$）<input name="budget" type="number" min="0" max="9999999999.99" step=".01" placeholder="不限預算"></label>
-        <button class="btn" type="submit">
-          <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+{# 建立 div 區塊（wrap），整理頁面內容與版面。 #}    <div class="wrap">
+{# 使用者設定入住日、退房日、人數等搜尋條件。 #}      <form id="search" aria-label="訂房查詢">
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>入住日期<input name="check_in" type="date" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>退房日期<input name="check_out" type="date" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>入住人數<input name="guests" type="number" value="2" min="1" max="999999999" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>每晚預算（NT$）<input name="budget" type="number" min="0" max="9999999999.99" step=".01" placeholder="不限預算"></label>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button class="btn" type="submit">
+{# 以 SVG 描繪可縮放的圖示。 #}          <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           搜尋空房
         </button>
       </form>
-      <section id="rooms" aria-labelledby="heading">
-        <p class="eyebrow">ROOMS &amp; SUITES</p>
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <h2 id="heading">房型介紹</h2>
-          <button id="reset" hidden>查看全部房型</button>
+{# 房型清單容器，由前端 JavaScript 動態更新。 #}      <section id="rooms" aria-labelledby="heading">
+{# 顯示說明文字。 #}        <p class="eyebrow">ROOMS &amp; SUITES</p>
+{# 建立 div 區塊（d-flex justify-content-between align-items-center flex-wrap …），整理頁面內容與版面。 #}        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}          <h2 id="heading">房型介紹</h2>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}          <button id="reset" hidden>查看全部房型</button>
         </div>
-        <p id="notice" role="status">正在讀取房型…</p>
-        <div id="list"></div>
+{# 顯示說明文字。 #}        <p id="notice" role="status">正在讀取房型…</p>
+{# 顯示搜尋結果或狀態訊息。 #}        <div id="list"></div>
       </section>
     </div>
   </main>
-  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
-    <span>飯店訂房系統　·　照片僅供空間示意</span>
-    <small id="health"></small>
+{# 建立 footer 區塊（wrap d-flex justify-content-between flex-wrap gap-2），整理頁面內容與版面。 #}  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
+{# 建立 span 區塊，整理頁面內容與版面。 #}    <span>飯店訂房系統　·　照片僅供空間示意</span>
+{# 建立 small 區塊（health），整理頁面內容與版面。 #}    <small id="health"></small>
   </div></footer>
 </body>
 </html>

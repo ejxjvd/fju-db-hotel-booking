@@ -1,41 +1,41 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>我的訂房查詢與取消｜飯店訂房系統</title>
-  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <script defer src="/static/js/my_bookings.js"></script>
+{# 宣告頁面主要語言及 HTML 結構。 #}<html lang="zh-Hant">
+{# 放置頁面的標題、編碼和資源設定。 #}<head>
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta charset="utf-8">
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta name="viewport" content="width=device-width, initial-scale=1">
+{# 設定瀏覽器分頁顯示的標題。 #}  <title>我的訂房查詢與取消｜飯店訂房系統</title>
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/style.css">
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/my_bookings.js"></script>
 </head>
-<body>
-  {% include "nav.html" %}
-  <main class="wrap v3-page">
-    <p class="eyebrow">MY BOOKINGS &amp; CANCELLATION</p>
-    <h1>我的訂房查詢與管理</h1>
-    <p class="intro-muted">輸入訂房時填寫的<strong>手機號碼與電子郵件</strong>（或訂房編號＋手機號碼），即可查詢名下所有歷史與未來訂單，並在入住日前隨時取消釋放房間。</p>
+{# 開始網頁實際顯示的內容。 #}<body>
+{# 由 Jinja 載入共用模板，避免每頁重複寫相同結構。 #}  {% include "nav.html" %}
+{# 建立 main 區塊（wrap v3-page），整理頁面內容與版面。 #}  <main class="wrap v3-page">
+{# 顯示說明文字。 #}    <p class="eyebrow">MY BOOKINGS &amp; CANCELLATION</p>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}    <h1>我的訂房查詢與管理</h1>
+{# 顯示說明文字。 #}    <p class="intro-muted">輸入訂房時填寫的<strong>手機號碼與電子郵件</strong>（或訂房編號＋手機號碼），即可查詢名下所有歷史與未來訂單，並在入住日前隨時取消釋放房間。</p>
 
-    <section class="panel mt-4">
-      <div class="mode-tabs" role="tablist" aria-label="查詢方式">
-        <button type="button" class="mode-tab active" data-mode="email">手機＋電子郵件（查全部訂單）</button>
-        <button type="button" class="mode-tab" data-mode="id">訂房編號＋完整手機</button>
+{# 建立 section 區塊（panel mt-4），整理頁面內容與版面。 #}    <section class="panel mt-4">
+{# 建立 div 區塊（mode-tabs），整理頁面內容與版面。 #}      <div class="mode-tabs" role="tablist" aria-label="查詢方式">
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" class="mode-tab active" data-mode="email">手機＋電子郵件（查全部訂單）</button>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button type="button" class="mode-tab" data-mode="id">訂房編號＋完整手機</button>
       </div>
 
-      <form id="lookup-form" class="lookup-form mt-3" data-csrf="{{ csrf }}">
-        <label>聯絡電話<input name="phone" type="tel" required maxlength="30" placeholder="例如：0900-000-001 或 +886 900..."></label>
-        <label id="email-field">電子郵件<input name="email" type="email" maxlength="254" placeholder="例如：hb4-01@example.invalid"></label>
-        <label id="id-field" hidden>訂房編號<input name="reservation_id" inputmode="numeric" pattern="[1-9][0-9]{0,8}" placeholder="例如：29"></label>
-        <button class="btn" type="submit">查詢我的訂房</button>
+{# 輸入身分資訊查詢自己的訂單。 #}      <form id="lookup-form" class="lookup-form mt-3" data-csrf="{{ csrf }}">
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label>聯絡電話<input name="phone" type="tel" required maxlength="30" placeholder="例如：0900-000-001 或 +886 900..."></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label id="email-field">電子郵件<input name="email" type="email" maxlength="254" placeholder="例如：hb4-01@example.invalid"></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}        <label id="id-field" hidden>訂房編號<input name="reservation_id" inputmode="numeric" pattern="[1-9][0-9]{0,8}" placeholder="例如：29"></label>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}        <button class="btn" type="submit">查詢我的訂房</button>
       </form>
-      <p class="muted-note mt-2 mb-0" style="font-size:13px">💡 Demo 測試帳號：手機 <code>0900-000-001</code>、Email <code>hb4-01@example.invalid</code>（含 2 筆已完成 + 1 筆未來可取消訂單）。</p>
-      <p id="lookup-msg" class="mt-3 mb-0" role="status"></p>
+{# 顯示說明文字。 #}      <p class="muted-note mt-2 mb-0" style="font-size:13px">💡 Demo 測試帳號：手機 <code>0900-000-001</code>、Email <code>hb4-01@example.invalid</code>（含 2 筆已完成 + 1 筆未來可取消訂單）。</p>
+{# 顯示說明文字。 #}      <p id="lookup-msg" class="mt-3 mb-0" role="status"></p>
     </section>
 
-    <section id="bookings-result" class="mt-4" aria-live="polite"></section>
+{# 查詢後的訂單卡片顯示在此處。 #}    <section id="bookings-result" class="mt-4" aria-live="polite"></section>
   </main>
-  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
-    <span>飯店訂房系統 V3.0　·　自助查單與取消</span>
-    <a href="/availability">前往即時房態預訂新房 →</a>
+{# 建立 footer 區塊（wrap d-flex justify-content-between flex-wrap gap-2），整理頁面內容與版面。 #}  <footer><div class="wrap d-flex justify-content-between flex-wrap gap-2">
+{# 建立 span 區塊，整理頁面內容與版面。 #}    <span>飯店訂房系統 V3.0　·　自助查單與取消</span>
+{# 建立導覽連結，讓使用者前往指定頁面。 #}    <a href="/availability">前往即時房態預訂新房 →</a>
   </div></footer>
 </body>
 </html>

@@ -1,48 +1,48 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>確認訂房｜飯店訂房系統</title>
-  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <script defer src="/static/js/booking.js"></script>
+{# 宣告頁面主要語言及 HTML 結構。 #}<html lang="zh-Hant">
+{# 放置頁面的標題、編碼和資源設定。 #}<head>
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta charset="utf-8">
+{# 提供瀏覽器需要的頁面編碼或顯示設定。 #}  <meta name="viewport" content="width=device-width, initial-scale=1">
+{# 設定瀏覽器分頁顯示的標題。 #}  <title>確認訂房｜飯店訂房系統</title>
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+{# 載入頁面所需的外部樣式或圖示資源。 #}  <link rel="stylesheet" href="/static/css/style.css">
+{# 載入 JavaScript，處理網頁互動與 API 請求。 #}  <script defer src="/static/js/booking.js"></script>
 </head>
-<body>
-  {% include "nav.html" %}
-  <main class="wrap stay">
-    {% if error %}
-      <h1>無法建立此訂房條件</h1>
-      <p>{{ error }}</p>
-      {% if alternatives %}
-        <section class="panel mt-3">
-          <h2>同房型其他目前可訂空房</h2>
-          <div class="d-flex flex-wrap gap-2 mt-2">
-            {% for alt in alternatives %}
-              <a class="btn px-3" href="/booking?type_id={{ fallback_query.type_id }}&room_id={{ alt.room_id }}&check_in={{ fallback_query.check_in }}&check_out={{ fallback_query.check_out }}&guests={{ fallback_query.guests }}">
+{# 開始網頁實際顯示的內容。 #}<body>
+{# 由 Jinja 載入共用模板，避免每頁重複寫相同結構。 #}  {% include "nav.html" %}
+{# 建立 main 區塊（wrap stay），整理頁面內容與版面。 #}  <main class="wrap stay">
+{# 若驗證失敗，在頁面顯示後端回傳的錯誤。 #}    {% if error %}
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}      <h1>無法建立此訂房條件</h1>
+{# 顯示說明文字，其中的 Jinja 欄位會由後端資料填入。 #}      <p>{{ error }}</p>
+{# 原房間不可用時顯示替代建議。 #}      {% if alternatives %}
+{# 建立 section 區塊（panel mt-3），整理頁面內容與版面。 #}        <section class="panel mt-3">
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}          <h2>同房型其他目前可訂空房</h2>
+{# 建立 div 區塊（d-flex flex-wrap gap-2 mt-2），整理頁面內容與版面。 #}          <div class="d-flex flex-wrap gap-2 mt-2">
+{# 由 Jinja 逐筆處理後端傳來的資料，產生重複的畫面元素。 #}            {% for alt in alternatives %}
+{# 建立導覽連結，讓使用者前往指定頁面。 #}              <a class="btn px-3" href="/booking?type_id={{ fallback_query.type_id }}&room_id={{ alt.room_id }}&check_in={{ fallback_query.check_in }}&check_out={{ fallback_query.check_out }}&guests={{ fallback_query.guests }}">
                 改訂 {{ alt.floor }} · {{ alt.room_number }} 號房
               </a>
             {% endfor %}
           </div>
         </section>
       {% endif %}
-      <a class="btn px-4 mt-3" href="/availability">返回即時房態挑選空房</a>
+{# 建立導覽連結，讓使用者前往指定頁面。 #}      <a class="btn px-4 mt-3" href="/availability">返回即時房態挑選空房</a>
     {% else %}
-      <p class="eyebrow">CONFIRM RESERVATION · PAY AT HOTEL</p>
-      <h1 id="title" tabindex="-1">確認訂房</h1>
-      <div class="stay-grid">
-        <section class="panel">
-          <h2>{{ room.type_name }}</h2>
-          <div class="assigned-room-badge mt-2">
-            <small>預定入住樓層與房號</small>
-            <strong id="selected-room-display">{{ stay.floor }} · {{ stay.room_number }} 號房</strong>
+{# 顯示說明文字。 #}      <p class="eyebrow">CONFIRM RESERVATION · PAY AT HOTEL</p>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}      <h1 id="title" tabindex="-1">確認訂房</h1>
+{# 建立 div 區塊（stay-grid），整理頁面內容與版面。 #}      <div class="stay-grid">
+{# 顯示訂房預覽資訊。 #}        <section class="panel">
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}          <h2>{{ room.type_name }}</h2>
+{# 建立 div 區塊（assigned-room-badge mt-2），整理頁面內容與版面。 #}          <div class="assigned-room-badge mt-2">
+{# 建立 small 區塊，整理頁面內容與版面。 #}            <small>預定入住樓層與房號</small>
+{# 建立 strong 區塊（selected-room-display），呈現後端帶入的資料。 #}            <strong id="selected-room-display">{{ stay.floor }} · {{ stay.room_number }} 號房</strong>
           </div>
 
-          {% if available_rooms|length > 1 %}
-            <label class="room-switch-label mt-3">切換同房型其他空房（選填）
-              <select id="room-switcher">
-                {% for r in available_rooms %}
-                  <option value="{{ r.room_id }}" data-label="{{ r.floor }} · {{ r.room_number }} 號房" {% if r.room_id == stay.room_id %}selected{% endif %}>
+{# 將後端提供的可用房間逐一列出。 #}          {% if available_rooms|length > 1 %}
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}            <label class="room-switch-label mt-3">切換同房型其他空房（選填）
+{# 建立 使用者輸入 欄位，供表單收集資料。 #}              <select id="room-switcher">
+{# 由 Jinja 逐筆處理後端傳來的資料，產生重複的畫面元素。 #}                {% for r in available_rooms %}
+{# 提供下拉選單的一個可選項目。 #}                  <option value="{{ r.room_id }}" data-label="{{ r.floor }} · {{ r.room_number }} 號房" {% if r.room_id == stay.room_id %}selected{% endif %}>
                     {{ r.floor }} · {{ r.room_number }} 號房（可訂）
                   </option>
                 {% endfor %}
@@ -50,47 +50,47 @@
             </label>
           {% endif %}
 
-          <dl>
-            <dt>入住日期</dt><dd>{{ stay.arrival }}</dd>
-            <dt>退房日期</dt><dd>{{ stay.departure }}</dd>
-            <dt>入住人數</dt><dd>{{ stay.guests }} 人</dd>
-            <dt>窗戶採光</dt><dd>{{ room.window_view }}</dd>
-            <dt>每晚價格</dt><dd id="rate">NT$ {{ "{:,.0f}".format(room.base_price) }}</dd>
-            <dt>住宿天數</dt><dd>{{ stay.nights }} 晚</dd>
+{# 建立 dl 區塊，整理頁面內容與版面。 #}          <dl>
+{# 建立 dt 區塊，呈現後端帶入的資料。 #}            <dt>入住日期</dt><dd>{{ stay.arrival }}</dd>
+{# 建立 dt 區塊，呈現後端帶入的資料。 #}            <dt>退房日期</dt><dd>{{ stay.departure }}</dd>
+{# 建立 dt 區塊，呈現後端帶入的資料。 #}            <dt>入住人數</dt><dd>{{ stay.guests }} 人</dd>
+{# 建立 dt 區塊，呈現後端帶入的資料。 #}            <dt>窗戶採光</dt><dd>{{ room.window_view }}</dd>
+{# 建立 dt 區塊（rate），呈現後端帶入的資料。 #}            <dt>每晚價格</dt><dd id="rate">NT$ {{ "{:,.0f}".format(room.base_price) }}</dd>
+{# 建立 dt 區塊，呈現後端帶入的資料。 #}            <dt>住宿天數</dt><dd>{{ stay.nights }} 晚</dd>
           </dl>
-          <div class="price">住宿總金額 <strong id="amount">NT$ {{ "{:,.0f}".format(room.total_price) }}</strong></div>
-          <p class="muted-note mt-2 mb-0" style="font-size:13px">本系統採現場付款預約制（不串接線上假金流），入住前均可至「我的訂房」隨時取消。</p>
-          <a href="/rooms/{{ stay.type_id }}" class="back">查看此房型詳細介紹</a>
+{# 建立 div 區塊（amount），呈現後端帶入的資料。 #}          <div class="price">住宿總金額 <strong id="amount">NT$ {{ "{:,.0f}".format(room.total_price) }}</strong></div>
+{# 顯示說明文字。 #}          <p class="muted-note mt-2 mb-0" style="font-size:13px">本系統採現場付款預約制（不串接線上假金流），入住前均可至「我的訂房」隨時取消。</p>
+{# 建立導覽連結，讓使用者前往指定頁面。 #}          <a href="/rooms/{{ stay.type_id }}" class="back">查看此房型詳細介紹</a>
         </section>
 
-        <form id="guest" method="post" data-key="{{ token }}" data-csrf="{{ csrf }}">
-          <h2>房客聯絡資料</h2>
-          <input type="hidden" name="type_id" value="{{ stay.type_id }}">
-          <input type="hidden" name="room_id" id="room-id-input" value="{{ stay.room_id }}">
-          <input type="hidden" name="check_in" value="{{ stay.arrival }}">
-          <input type="hidden" name="check_out" value="{{ stay.departure }}">
-          <input type="hidden" name="guests" value="{{ stay.guests }}">
-          <label>姓氏<input autocomplete="family-name" name="last_name" maxlength="40" required placeholder="例如：林"></label>
-          <label>名字<input autocomplete="given-name" name="first_name" maxlength="40" required placeholder="例如：星禾"></label>
-          <label class="wide">電子郵件（用於日後查詢與評價）<input autocomplete="email" type="email" name="email" maxlength="254" required></label>
-          <label class="wide">聯絡電話（支援 09xx 或 +886 格式，供自助查單與取消）<input autocomplete="tel" type="tel" name="phone" maxlength="30" required placeholder="例如：0912-345-678"></label>
-          <p class="wide mb-0" role="alert" id="error"></p>
-          <button class="wide btn" type="submit">確認訂房（鎖定 {{ stay.floor }} · {{ stay.room_number }}）</button>
+{# 表單包含 CSRF Token 與送單識別，避免偽造及重複提交。 #}        <form id="guest" method="post" data-key="{{ token }}" data-csrf="{{ csrf }}">
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}          <h2>房客聯絡資料</h2>
+{# 保留這次預訂的日期和房型資訊。 #}          <input type="hidden" name="type_id" value="{{ stay.type_id }}">
+{# 建立 房間 ID 欄位，供表單收集資料。 #}          <input type="hidden" name="room_id" id="room-id-input" value="{{ stay.room_id }}">
+{# 建立 入住日 欄位，供表單收集資料。 #}          <input type="hidden" name="check_in" value="{{ stay.arrival }}">
+{# 建立 退房日 欄位，供表單收集資料。 #}          <input type="hidden" name="check_out" value="{{ stay.departure }}">
+{# 建立 入住人數 欄位，供表單收集資料。 #}          <input type="hidden" name="guests" value="{{ stay.guests }}">
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}          <label>姓氏<input autocomplete="family-name" name="last_name" maxlength="40" required placeholder="例如：林"></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}          <label>名字<input autocomplete="given-name" name="first_name" maxlength="40" required placeholder="例如：星禾"></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}          <label class="wide">電子郵件（用於日後查詢與評價）<input autocomplete="email" type="email" name="email" maxlength="254" required></label>
+{# 顯示表單欄位的說明文字及對應的輸入區。 #}          <label class="wide">聯絡電話（支援 09xx 或 +886 格式，供自助查單與取消）<input autocomplete="tel" type="tel" name="phone" maxlength="30" required placeholder="例如：0912-345-678"></label>
+{# 顯示說明文字。 #}          <p class="wide mb-0" role="alert" id="error"></p>
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}          <button class="wide btn" type="submit">確認訂房（鎖定 {{ stay.floor }} · {{ stay.room_number }}）</button>
         </form>
 
-        <section class="panel" id="receipt" hidden>
-          <h2>訂房成功！</h2>
-          <dl>
-            <dt>訂房編號</dt><dd id="reference"></dd>
-            <dt>入住樓層／房號</dt><dd id="number"></dd>
-            <dt>訂房狀態</dt><dd id="state"></dd>
+{# 成功時顯示後端回傳的正式訂單資訊。 #}        <section class="panel" id="receipt" hidden>
+{# 顯示這個區塊的標題，建立頁面資訊層級。 #}          <h2>訂房成功！</h2>
+{# 建立 dl 區塊，整理頁面內容與版面。 #}          <dl>
+{# 建立 dt 區塊（reference），整理頁面內容與版面。 #}            <dt>訂房編號</dt><dd id="reference"></dd>
+{# 建立 dt 區塊（number），整理頁面內容與版面。 #}            <dt>入住樓層／房號</dt><dd id="number"></dd>
+{# 建立 dt 區塊（state），整理頁面內容與版面。 #}            <dt>訂房狀態</dt><dd id="state"></dd>
           </dl>
-          <p>已完成預約鎖房（現場付款預約制）。未來隨時可憑<strong>「手機號碼＋電子郵件」</strong>至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或取消，退房後亦可直接至<a class="text-decoration-underline fw-bold" href="/reviews">住宿評價</a>評分。</p>
-          <div class="d-flex flex-column gap-2">
-            <button class="btn-outline-danger w-100" id="cancel-order-btn" type="button">立即取消此筆訂房</button>
-            <a class="btn w-100 text-center" href="/my-bookings">前往我的訂房</a>
+{# 顯示說明文字。 #}          <p>已完成預約鎖房（現場付款預約制）。未來隨時可憑<strong>「手機號碼＋電子郵件」</strong>至<a class="text-decoration-underline fw-bold" href="/my-bookings">我的訂房</a>查詢或取消，退房後亦可直接至<a class="text-decoration-underline fw-bold" href="/reviews">住宿評價</a>評分。</p>
+{# 建立 div 區塊（d-flex flex-column gap-2），整理頁面內容與版面。 #}          <div class="d-flex flex-column gap-2">
+{# 建立操作按鈕，供使用者查詢、提交或切換功能。 #}            <button class="btn-outline-danger w-100" id="cancel-order-btn" type="button">立即取消此筆訂房</button>
+{# 建立導覽連結，讓使用者前往指定頁面。 #}            <a class="btn w-100 text-center" href="/my-bookings">前往我的訂房</a>
           </div>
-          <p id="receipt-msg" class="mt-3 mb-0" role="status"></p>
+{# 顯示說明文字。 #}          <p id="receipt-msg" class="mt-3 mb-0" role="status"></p>
         </section>
       </div>
     {% endif %}
