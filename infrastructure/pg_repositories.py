@@ -1,6 +1,6 @@
-# 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
+
 """PostgreSQL Repositories（IDDD Ch. 12 Persistence-Oriented Repositories）。
-保留透明、可稽核之原生參數化 psycopg SQL，並全面落實紅隊 P0-1~P0-6 防護。
+保留透明、可稽核之原生參數化 psycopg SQL
 """
 # 從 decimal 匯入這裡要使用的功能：Decimal。
 from decimal import Decimal
@@ -11,27 +11,19 @@ from db import database, write_database
 from domain.policies import ReservationPolicy, assert_guest_phone_matches
 # 從 domain.value_objects 匯入這裡要使用的功能。
 from domain.value_objects import (
-    # 提供 ConflictError 這項匯入名稱、參數或資料值。
     ConflictError,
-    # 提供 DomainError 這項匯入名稱、參數或資料值。
     DomainError,
-    # 提供 EmailAddress 這項匯入名稱、參數或資料值。
     EmailAddress,
-    # 提供 Money 這項匯入名稱、參數或資料值。
     Money,
-    # 提供 PhoneNumber 這項匯入名稱、參數或資料值。
     PhoneNumber,
-    # 提供 RoomFloor 這項匯入名稱、參數或資料值。
     RoomFloor,
-    # 提供 StayPeriod 這項匯入名稱、參數或資料值。
     StayPeriod,
-    # 提供 taipei_today 這項匯入名稱、參數或資料值。
     taipei_today,
 )
 
 # 雙表半開區間不重疊條件（同時排除有效訂單與清潔／維修排程）
 # 空房判斷的共用 SQL：只要存在未取消且日期重疊的訂單，就不能分配這間房。
-# 下方 SQL 的各個條件說明（保留原查詢字串）：
+# 下方 SQL 的各個條件說明：
 # SQL：排除存在相符資料的情況，例如重疊訂單或房務排程：NOT EXISTS (。
 # SQL：選出查詢需要的欄位或運算結果：SELECT 1 FROM public.reservations b。
 # SQL：篩選符合條件的資料列：WHERE b.room_id = r.room_id。
@@ -43,6 +35,7 @@ from domain.value_objects import (
 # SQL：篩選符合條件的資料列：WHERE sc.room_id = r.room_id。
 # SQL：既有訂單／排程的開始日早於新查詢的結束日，是半開區間重疊的第一個條件。
 # SQL：既有訂單／排程的結束日晚於新查詢的開始日，是半開區間重疊的另一個條件；同日交接不算重疊。
+
 DOUBLE_NO_OVERLAP = """
     NOT EXISTS (
         SELECT 1 FROM public.reservations b
@@ -72,14 +65,13 @@ def _attach_floor(row: dict | None) -> dict | None:
 
 # 所有 SQL 查詢集中在 Repository，前端不直接存取資料庫。
 class PostgresRoomCatalogRepo:
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
     """房型詳情、設施（M:N）、空房搜尋與即時房態查詢 Repository。"""
 
     # 利用房型相關查詢取得清單。
     def list_room_types_detail(self) -> list[dict]:
         # 進入受管理的資源／交易區塊，離開時由它處理清理：database() as conn。
         with database() as conn:
-            # 將結果回傳給呼叫端：conn.execute("SELECT * FROM public.v_room_type_detail").fetchall()。
+            # 將結果回傳給呼叫端
             return conn.execute("SELECT * FROM public.v_room_type_detail").fetchall()
 
     # 依 ID 查單一房型的詳細資料。
@@ -88,11 +80,10 @@ class PostgresRoomCatalogRepo:
         with database() as conn:
             # 依參數執行 SQL，取得 房型資料；SQL 的資料值由參數傳入。
             rt = conn.execute(
-                # 提供這一步所需的參數、值或運算式："SELECT * FROM public.v_room_type_detail WHERE type_id = %s",。
+
                 "SELECT * FROM public.v_room_type_detail WHERE type_id = %s",
-                # 提供這一步所需的參數、值或運算式：(type_id,),。
                 (type_id,),
-            # 提供這一步所需的參數、值或運算式：).fetchone()。
+
             ).fetchone()
             # 檢查條件是否成立：not rt。
             if not rt:
@@ -100,10 +91,7 @@ class PostgresRoomCatalogRepo:
                 return None
             # 查詢實際的住宿評價。
             reviews = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT v.rating, v.comment,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：to_char(v.created_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD') AS review_date。
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定資料來源：FROM public.reviews v。
                 # SQL：依後面的關聯條件連接資料表：JOIN public.reservations b USING (reservation_id)。
                 # SQL：依後面的關聯條件連接資料表：JOIN public.rooms r USING (room_id)。
@@ -124,11 +112,7 @@ class PostgresRoomCatalogRepo:
             ).fetchall()
             # 找出指定房型接下來的房況資料。
             upcoming_blocks = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT r.room_number, sc.block_type,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：sc.start_date::text AS start_date,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：sc.end_date::text AS end_date,。
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定此查詢／程序需要的欄位、運算或值：sc.reason。
                 # SQL：指定資料來源：FROM public.room_schedules sc。
                 # SQL：依後面的關聯條件連接資料表：JOIN public.rooms r USING (room_id)。
@@ -175,13 +159,8 @@ class PostgresRoomCatalogRepo:
         with database() as conn:
             # 將結果回傳給呼叫端：conn.execute(。
             return conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT f.type_id, f.type_name, f.description, f.capacity, f.base_price,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：f.area_sqm, f.bed_config, f.floor_range, f.window_view, f.lighting_note,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：f.nights, f.total_price, f.available_count, f.available_room_numbers,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：f.average_rating, f.review_count,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：d.detailed_intro, d.amenities, d.amenity_names。
+                # 這段是多行字串，保留原字串以免改變程式行為。
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定資料來源：FROM public.fn_get_available_rooms(。
                 # SQL：指定此查詢／程序需要的欄位、運算或值：%(arrival)s, %(departure)s, %(guests)s, %(nightly)s, %(total)s。
                 # SQL：指定此查詢／程序需要的欄位、運算或值：) f。
@@ -201,15 +180,15 @@ class PostgresRoomCatalogRepo:
                 """,
                 # 提供這一步所需的參數、值或運算式：{。
                 {
-                    # 在回傳／設定資料中放入 入住日。
+                    # 入住日。
                     "arrival": period.check_in,
-                    # 在回傳／設定資料中放入 退房日。
+                    # 退房日。
                     "departure": period.check_out,
-                    # 在回傳／設定資料中放入 入住人數。
+                    # 入住人數。
                     "guests": guests,
-                    # 在回傳／設定資料中放入 nightly。
+                    # nightly。
                     "nightly": nightly_budget,
-                    # 在回傳／設定資料中放入 total。
+                    # total。
                     "total": total_budget,
                 },
             # 提供這一步所需的參數、值或運算式：).fetchall()。
@@ -234,9 +213,8 @@ class PostgresRoomCatalogRepo:
         with database() as conn:
             # 依參數執行 SQL，取得 查詢資料列；SQL 的資料值由參數傳入。
             rows = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT r.room_id, r.room_number, left(r.room_number, 1) || 'F' AS floor。
+
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定資料來源：FROM public.rooms r。
                 # SQL：篩選符合條件的資料列：WHERE r.type_id = %(type_id)s。
                 # SQL：再加一個必須同時成立的篩選條件：AND r.is_active = TRUE。
@@ -273,25 +251,7 @@ class PostgresRoomCatalogRepo:
         with database() as conn:
             # 真正的房態由資料庫中的房間及重疊訂單計算。
             rack_rows = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT r.room_id,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：r.room_number,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：left(r.room_number, 1) || 'F' AS floor,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：t.type_id,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：t.type_name,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：t.capacity,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：t.base_price,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：t.area_sqm,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：t.window_view,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：r.is_active,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：b.reservation_id,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_in_date::text AS check_in_date,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_out_date::text AS check_out_date,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：s.block_type,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：s.start_date::text AS block_start_date,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：s.end_date::text AS block_end_date,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：s.reason AS block_reason,。
+                # 下方 SQL 的各個條件說明：
                 # SQL：依條件決定使用哪個值：CASE。
                 # SQL：指定 CASE 的分支條件：WHEN NOT r.is_active THEN 'Inactive'。
                 # SQL：指定 CASE 的分支條件：WHEN s.schedule_id IS NOT NULL THEN s.block_type。
@@ -375,9 +335,8 @@ class PostgresRoomCatalogRepo:
             # 旅客公開聚合指標（COUNT / SUM / MIN / MAX / AVG）— 絕不含商業營收！
             # 彙整房間數、金額和統計數值給管理畫面。
             guest_kpis = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT COUNT(*) AS total_rooms,。
+                # 這段是多行字串，保留原字串以免改變程式行為。
+                # 下方 SQL 的各個條件說明：
                 # SQL：計算聚合結果：SUM(t.capacity) AS total_capacity,。
                 # SQL：計算聚合結果：MIN(t.base_price) AS min_price,。
                 # SQL：計算聚合結果：MAX(t.base_price) AS max_price,。
@@ -401,9 +360,8 @@ class PostgresRoomCatalogRepo:
             # HAVING 查詢 1：高評價房型排行（至少 3 則評價且平均 >= 4.0）
             # 評價相關統計按房型分組，再依條件篩選。
             top_rated = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT t.type_id,。
+                # 這段是多行字串，保留原字串以免改變程式行為。
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定此查詢／程序需要的欄位、運算或值：t.type_name,。
                 # SQL：計算聚合結果：COUNT(v.review_id) AS review_count,。
                 # SQL：計算聚合結果：ROUND(AVG(v.rating), 2)::float AS average_rating。
@@ -433,13 +391,9 @@ class PostgresRoomCatalogRepo:
             # HAVING 查詢 2：所選區間尚有可訂空房之樓層統計
             # 使用 CTE 分段整理樓層和空房資訊，讓 SQL 較容易閱讀。
             floors_available = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 這段是多行字串，保留原字串以免改變程式行為。
+                # 下方 SQL 的各個條件說明：
                 # SQL：利用 CTE 拆分查詢，讓後面可引用中間結果：WITH status_cte AS (。
-                # SQL：選出查詢需要的欄位或運算結果：SELECT left(r.room_number, 1) || 'F' AS floor,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：r.room_id,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：(。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：r.is_active。
                 # SQL：排除存在相符資料的情況，例如重疊訂單或房務排程：AND NOT EXISTS (。
                 # SQL：選出查詢需要的欄位或運算結果：SELECT 1 FROM public.room_schedules sc。
                 # SQL：篩選符合條件的資料列：WHERE sc.room_id = r.room_id。
@@ -515,27 +469,17 @@ class PostgresRoomCatalogRepo:
             item = pivot_map.setdefault(
                 # 提供 識別鍵 這項匯入名稱、參數或資料值。
                 key,
-                # 提供這一步所需的參數、值或運算式：{。
+
                 {
-                    # 在回傳／設定資料中放入 樓層。
                     "floor": row["floor"],
-                    # 在回傳／設定資料中放入 房型 ID。
                     "type_id": row["type_id"],
-                    # 在回傳／設定資料中放入 房型名稱。
                     "type_name": row["type_name"],
-                    # 在回傳／設定資料中放入 每晚房價。
                     "base_price": row["base_price"],
-                    # 在回傳／設定資料中放入 可容納人數。
                     "capacity": row["capacity"],
-                    # 在回傳／設定資料中放入 total_rooms。
                     "total_rooms": 0,
-                    # 在回傳／設定資料中放入 available_rooms。
                     "available_rooms": 0,
-                    # 在回傳／設定資料中放入 occupied_rooms。
                     "occupied_rooms": 0,
-                    # 在回傳／設定資料中放入 cleaning_rooms。
                     "cleaning_rooms": 0,
-                    # 在回傳／設定資料中放入 maintenance_rooms。
                     "maintenance_rooms": 0,
                 },
             )
@@ -567,32 +511,21 @@ class PostgresRoomCatalogRepo:
 
         # 將多份查詢結果組成前端可使用的房況資料。
         return {
-            # 在回傳／設定資料中放入 period。
+            #  period。
             "period": {
-                # 在回傳／設定資料中放入 入住日。
                 "check_in": period.check_in.isoformat(),
-                # 在回傳／設定資料中放入 退房日。
                 "check_out": period.check_out.isoformat(),
-                # 在回傳／設定資料中放入 住宿晚數。
                 "nights": period.nights,
-                # 在回傳／設定資料中放入 bookable。
                 "bookable": bookable,
             },
             # 在回傳／設定資料中放入 摘要。
             "summary": {
-                # 在回傳／設定資料中放入 total_rooms。
                 "total_rooms": int(guest_kpis["total_rooms"] or 0),
-                # 在回傳／設定資料中放入 available_rooms。
                 "available_rooms": available_total,
-                # 在回傳／設定資料中放入 available_capacity。
                 "available_capacity": available_capacity,
-                # 在回傳／設定資料中放入 total_capacity。
                 "total_capacity": int(guest_kpis["total_capacity"] or 0),
-                # 在回傳／設定資料中放入 min_price。
                 "min_price": guest_kpis["min_price"] or 0,
-                # 在回傳／設定資料中放入 max_price。
                 "max_price": guest_kpis["max_price"] or 0,
-                # 在回傳／設定資料中放入 avg_price。
                 "avg_price": guest_kpis["avg_price"] or 0,
             },
             # 在回傳／設定資料中放入 floors_with_availability。
@@ -608,7 +541,6 @@ class PostgresRoomCatalogRepo:
 
 # 此 Repository 負責正式訂房及訂單管理。
 class PostgresReservationRepo:
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
     """訂房建立、鎖房（防改價）、防帳號接管、查單、取消與刪除 Repository。"""
 
     # 房價和容量由資料庫重新讀取，不信任前端傳入的金額。
@@ -632,12 +564,10 @@ class PostgresReservationRepo:
 
     # 有指定房間時，先嘗試鎖住該房間的資料列。
     def _lock_preferred_room(self, conn, type_id: int, preferred_room_id: int, period: StayPeriod) -> dict:
-        # 紅隊 P0-2：強制驗證 room_id 屬於指定 type_id，徹底封死低價偷訂總統套房漏洞！
+        # 強制驗證 room_id 屬於指定 type_id，徹底封死低價偷訂總統套房漏洞！
         # 依參數執行 SQL，取得 房間；SQL 的資料值由參數傳入。
         room = conn.execute(
-            # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-            # 下方 SQL 的各個條件說明（保留原查詢字串）：
-            # SQL：選出查詢需要的欄位或運算結果：SELECT r.room_id, r.room_number, r.type_id, r.is_active。
+            # 下方 SQL 的各個條件說明：
             # SQL：指定資料來源：FROM public.rooms r。
             # SQL：篩選符合條件的資料列：WHERE r.room_id = %s AND r.type_id = %s AND r.is_active = TRUE。
             # SQL：取得房間或訂單資料列的排他鎖，其他要鎖相同資料列的交易必須等待；提交或回滾後才釋放。
@@ -658,8 +588,7 @@ class PostgresReservationRepo:
 
         # 取得鎖後必須另做一次空房檢查，讀取最新已提交的訂單。
         ok = conn.execute(
-            # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-            # 下方 SQL 的各個條件說明（保留原查詢字串）：
+            # 下方 SQL 的各個條件說明：
             # SQL：選出查詢需要的欄位或運算結果：SELECT 1 FROM public.rooms r。
             # SQL：篩選符合條件的資料列：WHERE r.room_id = %(room_id)s AND """。
             """
@@ -673,9 +602,7 @@ class PostgresReservationRepo:
         if not ok:
             # 依參數執行 SQL，取得 alternatives；SQL 的資料值由參數傳入。
             alternatives = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT r.room_id, r.room_number, left(r.room_number, 1) || 'F' AS floor。
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定資料來源：FROM public.rooms r。
                 # SQL：篩選符合條件的資料列：WHERE r.type_id = %(type_id)s AND r.is_active = TRUE。
                 # SQL：再加一個必須同時成立的篩選條件：AND """。
@@ -709,9 +636,7 @@ class PostgresReservationRepo:
         while True:
             # 依參數執行 SQL，取得 candidate；SQL 的資料值由參數傳入。
             candidate = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT r.room_id, r.room_number。
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定資料來源：FROM public.rooms r。
                 # SQL：篩選符合條件的資料列：WHERE r.type_id = %(type_id)s AND r.is_active = TRUE。
                 # SQL：再加一個必須同時成立的篩選條件：AND r.room_id > %(after)s AND """。
@@ -735,8 +660,7 @@ class PostgresReservationRepo:
             after = candidate["room_id"]
             # 鎖定之後再次檢查區間是否重疊，避免同一房被訂兩次。
             if conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 下方 SQL 的各個條件說明：
                 # SQL：選出查詢需要的欄位或運算結果：SELECT 1 FROM public.rooms r。
                 # SQL：篩選符合條件的資料列：WHERE r.room_id = %(room_id)s AND """。
                 """
@@ -760,9 +684,7 @@ class PostgresReservationRepo:
         conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (email.value,))
         # 依參數執行 SQL，取得 existing；SQL 的資料值由參數傳入。
         existing = conn.execute(
-            # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-            # 下方 SQL 的各個條件說明（保留原查詢字串）：
-            # SQL：選出查詢需要的欄位或運算結果：SELECT guest_id, phone FROM public.guests。
+            # 下方 SQL 的各個條件說明：
             # SQL：篩選符合條件的資料列：WHERE lower(email) = %s。
             # SQL：指定結果的排序方式：ORDER BY guest_id。
             # SQL：取得房間或訂單資料列的排他鎖，其他要鎖相同資料列的交易必須等待；提交或回滾後才釋放。
@@ -778,13 +700,12 @@ class PostgresReservationRepo:
         ).fetchone()
         # 找到既有客人時，依規則處理資料。
         if existing:
-            # 紅隊 P0-1：嚴禁未認證下單覆寫他人電話（防帳號接管）！
+            # 嚴禁未認證下單覆寫他人電話（防帳號接管）！
             # 呼叫 assert_guest_phone_matches，執行這一步操作。
             assert_guest_phone_matches(existing["phone"], phone)
             # 透過資料庫連線執行 SQL 指令。
             conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 下方 SQL 的各個條件說明：
                 # SQL：更新符合條件的既有資料：UPDATE public.guests。
                 # SQL：設定欄位或目前連線的執行環境：SET last_name = %s, first_name = %s。
                 # SQL：篩選符合條件的資料列：WHERE guest_id = %s。
@@ -800,8 +721,7 @@ class PostgresReservationRepo:
             return existing
         # 新增客人後直接取回資料庫產生的識別資訊。
         return conn.execute(
-            # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-            # 下方 SQL 的各個條件說明（保留原查詢字串）：
+            # 下方 SQL 的各個條件說明：
             # SQL：新增資料到指定資料表：INSERT INTO public.guests (last_name, first_name, email, phone)。
             # SQL：列出要新增或比對的實際資料值：VALUES (%s, %s, %s, %s)。
             # SQL：異動完成時直接回傳指定欄位：RETURNING guest_id。
@@ -819,17 +739,11 @@ class PostgresReservationRepo:
     def create_reservation(
         # 提供 目前物件 這項匯入名稱、參數或資料值。
         self,
-        # 提供這一步所需的參數、值或運算式：*,。
         *,
-        # 定義或提供這項欄位／參數：type_id: int,。
         type_id: int,
-        # 定義或提供這項欄位／參數：period: StayPeriod,。
         period: StayPeriod,
-        # 定義或提供這項欄位／參數：guests: int,。
         guests: int,
-        # 定義或提供這項欄位／參數：guest_info: dict,。
         guest_info: dict,
-        # 設定 preferred_room_id：None。
         preferred_room_id: int | None = None,
     # 提供這一步所需的參數、值或運算式：) -> dict:。
     ) -> dict:
@@ -853,10 +767,8 @@ class PostgresReservationRepo:
             person = self._upsert_guest_safe(conn, guest_info)
             # 新增訂單，將客人、房間、日期和金額關聯在一起。
             order = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 下方 SQL 的各個條件說明：
                 # SQL：新增資料到指定資料表：INSERT INTO public.reservations。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：(guest_id, room_id, check_in_date, check_out_date, total_price, status, guest_count)。
                 # SQL：列出要新增或比對的實際資料值：VALUES (%s, %s, %s, %s, %s, 'Confirmed', %s)。
                 # SQL：異動完成時直接回傳指定欄位：RETURNING reservation_id, status, total_price, created_at。
                 """
@@ -867,17 +779,11 @@ class PostgresReservationRepo:
                 """,
                 # 提供這一步所需的參數、值或運算式：(。
                 (
-                    # 提供這一步所需的參數、值或運算式：person["guest_id"],。
                     person["guest_id"],
-                    # 提供這一步所需的參數、值或運算式：assigned["room_id"],。
                     assigned["room_id"],
-                    # 提供這一步所需的參數、值或運算式：period.check_in,。
                     period.check_in,
-                    # 提供這一步所需的參數、值或運算式：period.check_out,。
                     period.check_out,
-                    # 提供這一步所需的參數、值或運算式：room_type["total_price"],。
                     room_type["total_price"],
-                    # 提供 入住人數 這項匯入名稱、參數或資料值。
                     guests,
                 ),
             # 提供這一步所需的參數、值或運算式：).fetchone()。
@@ -886,38 +792,24 @@ class PostgresReservationRepo:
             return _attach_floor(
                 # 呼叫 dict，執行這一步操作。
                 dict(
-                    # 提供 order 這項匯入名稱、參數或資料值。
                     order,
-                    # 設定 房型 ID：房型 ID。
                     type_id=type_id,
-                    # 設定 房型名稱：room_type["type_name"]。
                     type_name=room_type["type_name"],
-                    # 設定 房間 ID：assigned["room_id"]。
                     room_id=assigned["room_id"],
-                    # 設定 房號：assigned["room_number"]。
                     room_number=assigned["room_number"],
-                    # 設定 入住日：period.check_in.isoformat()。
                     check_in=period.check_in.isoformat(),
-                    # 設定 退房日：period.check_out.isoformat()。
                     check_out=period.check_out.isoformat(),
-                    # 設定 入住人數：入住人數。
                     guests=guests,
-                    # 設定 住宿晚數：period.nights。
                     nights=period.nights,
-                    # 設定 每晚房價：room_type["base_price"]。
                     base_price=room_type["base_price"],
                 )
             )
 
     # 依客人提供的資料查本人訂單。
     def lookup_guest_bookings(
-        # 提供 目前物件 這項匯入名稱、參數或資料值。
         self,
-        # 定義或提供這項欄位／參數：phone: PhoneNumber,。
         phone: PhoneNumber,
-        # 設定 電子郵件：None。
         email: EmailAddress | None = None,
-        # 設定 訂單 ID：None。
         reservation_id: int | None = None,
     # 提供這一步所需的參數、值或運算式：) -> list[dict]:。
     ) -> list[dict]:
@@ -929,18 +821,6 @@ class PostgresReservationRepo:
             if reservation_id is not None:
                 # 依參數執行 SQL，取得 查詢資料列；SQL 的資料值由參數傳入。
                 rows = conn.execute(
-                    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                    # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                    # SQL：選出查詢需要的欄位或運算結果：SELECT b.reservation_id, b.status, b.total_price, b.guest_count,。
-                    # SQL：指定此查詢／程序需要的欄位、運算或值：b.check_in_date, b.check_out_date,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_in_date::text AS check_in,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_out_date::text AS check_out,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：(b.check_out_date - b.check_in_date) AS nights,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：r.room_number, left(r.room_number, 1) || 'F' AS floor,。
-                    # SQL：指定此查詢／程序需要的欄位、運算或值：t.type_id, t.type_name, t.base_price,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：(v.review_id IS NOT NULL) AS already_reviewed,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：to_char(b.created_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD HH24:MI') AS booked_at,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：to_char(b.cancelled_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD HH24:MI') AS cancelled…。
                     # SQL：指定資料來源：FROM public.reservations b。
                     # SQL：依後面的關聯條件連接資料表：JOIN public.guests g USING (guest_id)。
                     # SQL：依後面的關聯條件連接資料表：JOIN public.rooms r USING (room_id)。
@@ -977,18 +857,7 @@ class PostgresReservationRepo:
             else:
                 # 依參數執行 SQL，取得 查詢資料列；SQL 的資料值由參數傳入。
                 rows = conn.execute(
-                    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                    # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                    # SQL：選出查詢需要的欄位或運算結果：SELECT b.reservation_id, b.status, b.total_price, b.guest_count,。
-                    # SQL：指定此查詢／程序需要的欄位、運算或值：b.check_in_date, b.check_out_date,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_in_date::text AS check_in,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_out_date::text AS check_out,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：(b.check_out_date - b.check_in_date) AS nights,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：r.room_number, left(r.room_number, 1) || 'F' AS floor,。
-                    # SQL：指定此查詢／程序需要的欄位、運算或值：t.type_id, t.type_name, t.base_price,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：(v.review_id IS NOT NULL) AS already_reviewed,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：to_char(b.created_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD HH24:MI') AS booked_at,。
-                    # SQL：將此運算或欄位的結果命名，方便後續查詢引用：to_char(b.cancelled_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD HH24:MI') AS cancelled…。
+                    # 下方 SQL 的各個條件說明：
                     # SQL：指定資料來源：FROM public.reservations b。
                     # SQL：依後面的關聯條件連接資料表：JOIN public.guests g USING (guest_id)。
                     # SQL：依後面的關聯條件連接資料表：JOIN public.rooms r USING (room_id)。
@@ -1024,17 +893,11 @@ class PostgresReservationRepo:
 
         # 把可取消、可刪除等資格一起回傳前端。
         for row in rows:
-            # 設定 ci：row.pop("check_in_date")。
             ci = row.pop("check_in_date")
-            # 設定 co：row.pop("check_out_date")。
             co = row.pop("check_out_date")
-            # 設定 row["can_cancel"]：ReservationPolicy.can_cancel(row["status"], ci, today)。
             row["can_cancel"] = ReservationPolicy.can_cancel(row["status"], ci, today)
-            # 設定 row["can_delete"]：ReservationPolicy.can_delete_permanently(row["status"])。
             row["can_delete"] = ReservationPolicy.can_delete_permanently(row["status"])
-            # 設定 can_rev, _：ReservationPolicy.can_review(row["status"], co, today)。
             can_rev, _ = ReservationPolicy.can_review(row["status"], co, today)
-            # 設定 row["can_review"]：can_rev and not row["already_reviewed"]。
             row["can_review"] = can_rev and not row["already_reviewed"]
         # 將結果回傳給呼叫端：查詢資料列。
         return rows
@@ -1043,8 +906,7 @@ class PostgresReservationRepo:
     def _authorize_locked_order(self, conn, reservation_id: int, phone: PhoneNumber | None, email: EmailAddress | None, session_authorized: bool) -> dict:
         # 依參數執行 SQL，取得 order；SQL 的資料值由參數傳入。
         order = conn.execute(
-            # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-            # 下方 SQL 的各個條件說明（保留原查詢字串）：
+            # 下方 SQL 的各個條件說明：
             # SQL：選出查詢需要的欄位或運算結果：SELECT b.reservation_id, b.status, b.check_in_date, b.check_out_date,。
             # SQL：指定此查詢／程序需要的欄位、運算或值：g.email, g.phone。
             # SQL：指定資料來源：FROM public.reservations b。
@@ -1096,17 +958,11 @@ class PostgresReservationRepo:
 
     # 取消訂單不代表刪除紀錄。
     def cancel_reservation(
-        # 提供 目前物件 這項匯入名稱、參數或資料值。
         self,
-        # 定義或提供這項欄位／參數：reservation_id: int,。
         reservation_id: int,
-        # 提供這一步所需的參數、值或運算式：*,。
         *,
-        # 設定 電話：None。
         phone: PhoneNumber | None = None,
-        # 設定 電子郵件：None。
         email: EmailAddress | None = None,
-        # 設定 session_authorized：False。
         session_authorized: bool = False,
     # 提供這一步所需的參數、值或運算式：) -> dict:。
     ) -> dict:
@@ -1122,8 +978,7 @@ class PostgresReservationRepo:
                 raise ConflictError("僅限尚未入住（入住日須晚於今日）之有效訂房才可取消。")
             # 只更新訂單狀態，保留原本的歷史資料。
             updated = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 下方 SQL 的各個條件說明：
                 # SQL：更新符合條件的既有資料：UPDATE public.reservations。
                 # SQL：設定欄位或目前連線的執行環境：SET status = 'Cancelled', cancelled_at = statement_timestamp()。
                 # SQL：篩選符合條件的資料列：WHERE reservation_id = %s。
@@ -1143,17 +998,11 @@ class PostgresReservationRepo:
 
     # 刪除訂單是另一項獨立的操作。
     def delete_reservation(
-        # 提供 目前物件 這項匯入名稱、參數或資料值。
         self,
-        # 定義或提供這項欄位／參數：reservation_id: int,。
         reservation_id: int,
-        # 提供這一步所需的參數、值或運算式：*,。
         *,
-        # 設定 電話：None。
         phone: PhoneNumber | None = None,
-        # 設定 電子郵件：None。
         email: EmailAddress | None = None,
-        # 設定 session_authorized：False。
         session_authorized: bool = False,
     # 提供這一步所需的參數、值或運算式：) -> dict:。
     ) -> dict:
@@ -1179,7 +1028,6 @@ class PostgresReservationRepo:
 
 # 評價 Repository 負責統計、查詢與寫入。
 class PostgresReviewRepo:
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
     """公開評價彙總、一人多筆待評訂單查詢與多策略提交 Repository。"""
 
     # 計算公開評價所需的統計值。
@@ -1188,9 +1036,7 @@ class PostgresReviewRepo:
         with database() as conn:
             # 依房型集中計算評價資訊。
             rows = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT t.type_id, t.type_name,。
+                # 下方 SQL 的各個條件說明：
                 # SQL：計算聚合結果：COUNT(v.review_id) AS review_count,。
                 # SQL：計算聚合結果：ROUND(AVG(v.rating), 1)::float AS average_rating。
                 # SQL：指定資料來源：FROM public.room_types t。
@@ -1214,8 +1060,7 @@ class PostgresReviewRepo:
             ).fetchall()
             # 整理整體的評價摘要。
             overall = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 下方 SQL 的各個條件說明：
                 # SQL：選出查詢需要的欄位或運算結果：SELECT COUNT(*) AS review_count,。
                 # SQL：計算聚合結果：ROUND(AVG(rating), 1)::float AS average_rating。
                 # SQL：指定資料來源：FROM public.reviews。
@@ -1235,9 +1080,7 @@ class PostgresReviewRepo:
         with database() as conn:
             # 將結果回傳給呼叫端：conn.execute(。
             return conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT t.type_id, t.type_name, v.rating, v.comment,。
+                # 下方 SQL 的各個條件說明：
                 # SQL：將此運算或欄位的結果命名，方便後續查詢引用：to_char(v.created_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD') AS review_date。
                 # SQL：指定資料來源：FROM public.reviews v。
                 # SQL：依後面的關聯條件連接資料表：JOIN public.reservations b USING (reservation_id)。
@@ -1262,7 +1105,6 @@ class PostgresReviewRepo:
 
     # 先查可用來驗證評價資格的訂單。
     def lookup_reviewable(self, phone: PhoneNumber, email: EmailAddress) -> list[dict]:
-        # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
         """查詢該房客名下所有已完成住宿（30 天內），標記已評／待評供多筆選單挑選。"""
         # 設定 今天日期：taipei_today()。
         today = taipei_today()
@@ -1270,16 +1112,7 @@ class PostgresReviewRepo:
         with database() as conn:
             # 依參數執行 SQL，取得 查詢資料列；SQL 的資料值由參數傳入。
             rows = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
-                # SQL：選出查詢需要的欄位或運算結果：SELECT b.reservation_id, b.status,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_in_date::text AS check_in,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：b.check_out_date,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：b.check_out_date::text AS check_out,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：r.room_number, left(r.room_number, 1) || 'F' AS floor,。
-                # SQL：指定此查詢／程序需要的欄位、運算或值：t.type_name,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：(v.review_id IS NOT NULL) AS already_reviewed,。
-                # SQL：將此運算或欄位的結果命名，方便後續查詢引用：v.rating AS my_rating。
+                # 下方 SQL 的各個條件說明：
                 # SQL：指定資料來源：FROM public.reservations b。
                 # SQL：依後面的關聯條件連接資料表：JOIN public.guests g USING (guest_id)。
                 # SQL：依後面的關聯條件連接資料表：JOIN public.rooms r USING (room_id)。
@@ -1316,34 +1149,22 @@ class PostgresReviewRepo:
         results = []
         # 逐一處理迴圈中的項目：row in rows。
         for row in rows:
-            # 設定 co：row.pop("check_out_date")。
             co = row.pop("check_out_date")
-            # 設定 days_since：(today - co).days。
             days_since = (today - co).days
-            # 設定 row["expired"]：days_since > 30。
             row["expired"] = days_since > 30
-            # 設定 row["can_submit"]：(not row["already_reviewed"]) and (0 <= days_since <= 30)。
             row["can_submit"] = (not row["already_reviewed"]) and (0 <= days_since <= 30)
-            # 將這筆資料加入清單：results.append(row)。
             results.append(row)
         # 將結果回傳給呼叫端：results。
         return results
 
     # 正式寫入評價時，再做一次資格檢查。
     def submit_review(
-        # 提供 目前物件 這項匯入名稱、參數或資料值。
         self,
-        # 提供這一步所需的參數、值或運算式：*,。
         *,
-        # 定義或提供這項欄位／參數：reservation_id: int,。
         reservation_id: int,
-        # 定義或提供這項欄位／參數：rating: int,。
         rating: int,
-        # 定義或提供這項欄位／參數：comment: str,。
         comment: str,
-        # 提供 strategy 這項匯入名稱、參數或資料值。
         strategy,
-        # 定義或提供這項欄位／參數：credentials: dict,。
         credentials: dict,
     # 提供這一步所需的參數、值或運算式：) -> dict:。
     ) -> dict:
@@ -1353,8 +1174,7 @@ class PostgresReviewRepo:
         with write_database() as conn:
             # 鎖住相關訂單，避免其他請求同時改變它的狀態。
             order = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 下方 SQL 的各個條件說明：
                 # SQL：選出查詢需要的欄位或運算結果：SELECT b.reservation_id, b.created_at, b.status, b.check_out_date,。
                 # SQL：指定此查詢／程序需要的欄位、運算或值：g.email, g.phone。
                 # SQL：指定資料來源：FROM public.reservations b。
@@ -1393,8 +1213,7 @@ class PostgresReviewRepo:
                 raise DomainError(reason, http_status=code)
             # 新增評價並處理重複資料衝突。
             inserted = conn.execute(
-                # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
-                # 下方 SQL 的各個條件說明（保留原查詢字串）：
+                # 下方 SQL 的各個條件說明：
                 # SQL：新增資料到指定資料表：INSERT INTO public.reviews (reservation_id, rating, comment, created_at)。
                 # SQL：列出要新增或比對的實際資料值：VALUES (%s, %s, %s, CURRENT_TIMESTAMP)。
                 # SQL：指定新增資料遇到唯一值衝突時的處理方式：ON CONFLICT (reservation_id) DO NOTHING。

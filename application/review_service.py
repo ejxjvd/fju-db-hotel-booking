@@ -1,57 +1,95 @@
-"""Review Use Cases（公開評價、多筆待評查詢、三策略身分驗證）。"""  # 模組說明：處理評價查詢與提交的應用層邏輯
-import re  # 匯入正規表達式模組，用於檢查編號格式與防個資
+"""Review Use Cases（公開評價、多筆待評查詢、三策略身分驗證）。"""
+# 載入 re 模組，供後面的程式使用。
+import re
 
-from domain.policies import resolve_review_strategy  # 匯入策略解析函式，決定要用的評價驗證方式
-from domain.value_objects import DomainError, EmailAddress, PhoneNumber  # 匯入錯誤例外與 Email／電話值物件
+# 從 domain.policies 匯入這裡要使用的功能：resolve_review_strategy。
+from domain.policies import resolve_review_strategy
+# 從 domain.value_objects 匯入這裡要使用的功能：DomainError, EmailAddress, PhoneNumber。
+from domain.value_objects import DomainError, EmailAddress, PhoneNumber
 
 
-class ReviewService:  # 應用層服務：負責協調評價彙總、待評查詢與提交驗證
-    def __init__(self, review_repo):  # 建構子：透過依賴注入接收評價 Repository
-        self.reviews = review_repo  # 儲存評價資料存取物件
+# 評價 Service 負責驗證資格及內容，SQL 交給 Repository。
+class ReviewService:
+    # 定義 __init__ 函式，供其他地方呼叫。
+    def __init__(self, review_repo):
+        # 設定 self.reviews：評價資料操作物件。
+        self.reviews = review_repo
 
-    def summary(self) -> dict:  # 取得全館與各房型的評分摘要統計
-        return self.reviews.summary()  # 交由 Repository 計算各房型平均星等與評價數
+    # 定義 summary 函式，供其他地方呼叫。
+    def summary(self) -> dict:
+        # 將結果回傳給呼叫端：self.reviews.summary()。
+        return self.reviews.summary()
 
-    def list_public(self, type_id_raw: str | None = None) -> list[dict]:  # 取得公開匿名評論列表，可依房型篩選
-        type_id = None  # 預設不篩選特定房型（查全部）
-        if type_id_raw is not None and str(type_id_raw).strip() != "":  # 若前端有傳入非空白的房型編號
-            raw = str(type_id_raw).strip()  # 轉為字串並去除前後空白
-            if not re.fullmatch(r"[1-9][0-9]{0,9}", raw) or int(raw) > 2147483647:  # 檢查是否為合法正整數且不超出 INT4 上限
-                raise DomainError("房型編號無效。")  # 格式錯誤時回傳 HTTP 400
-            type_id = int(raw)  # 轉為整數供 SQL 參數化查詢使用
-        return self.reviews.list_public(type_id)  # 呼叫 Repository 回傳公開評論清單
+    # 依規定篩選有資格留下評價的訂單。
+    def list_public(self, type_id_raw: str | None = None) -> list[dict]:
+        # 設定 房型 ID：None。
+        type_id = None
+        # 檢查條件是否成立：type_id_raw is not None and str(type_id_raw).strip() != ""。
+        if type_id_raw is not None and str(type_id_raw).strip() != "":
+            # 設定 raw：str(type_id_raw).strip()。
+            raw = str(type_id_raw).strip()
+            # 檢查條件是否成立：not re.fullmatch(r"[1-9][0-9]{0,9}", raw) or int(raw) > 2147483647。
+            if not re.fullmatch(r"[1-9][0-9]{0,9}", raw) or int(raw) > 2147483647:
+                # 拋出例外，中止目前流程：DomainError("房型編號無效。")。
+                raise DomainError("房型編號無效。")
+            # 設定 房型 ID：int(raw)。
+            type_id = int(raw)
+        # 將結果回傳給呼叫端：self.reviews.list_public(type_id)。
+        return self.reviews.list_public(type_id)
 
-    def lookup_reviewable(self, payload: dict) -> list[dict]:  # 依手機與 Email 查詢房客名下已完成住宿（供多筆挑選）
-        phone = PhoneNumber.parse(payload.get("phone", ""))  # 正規化並驗證完整手機號碼（禁只用末四碼防枚舉）
-        email = EmailAddress.parse(payload.get("email", ""))  # 正規化並驗證電子郵件格式（統一轉小寫）
-        return self.reviews.lookup_reviewable(phone, email)  # 交由 Repository 查詢該房客可評價或已評價之紀錄
+    # 驗證客人身分，避免他人替訂單留下評價。
+    def lookup_reviewable(self, payload: dict) -> list[dict]:
+        # 設定 電話
+        phone = PhoneNumber.parse(payload.get("phone", ""))
+        # 設定 電子郵件
+        email = EmailAddress.parse(payload.get("email", ""))
+        return self.reviews.lookup_reviewable(phone, email)
 
-    def submit_review(self, payload: dict) -> dict:  # 驗證並提交一筆住宿評價
-        rid_raw = str(payload.get("reservation_id", "")).strip()  # 取得訂房編號並去除空白
-        if not re.fullmatch(r"[1-9][0-9]{0,9}", rid_raw) or int(rid_raw) > 2147483647:  # 驗證訂房編號為有效正整數且未溢位
-            raise DomainError("請先選擇要評價的訂房紀錄或輸入有效的訂房編號。")  # 無效編號時退回請求
-        rid = int(rid_raw)  # 轉為整數型態
+    # 確認送入的訂單 ID 格式正確。
+    def submit_review(self, payload: dict) -> dict:
+        rid_raw = str(payload.get("reservation_id", "")).strip()
+        # 檢查條件是否成立：not re.fullmatch(r"[1-9][0-9]{0,9}", rid_raw) or int(rid_raw) > 2147483647。
+        if not re.fullmatch(r"[1-9][0-9]{0,9}", rid_raw) or int(rid_raw) > 2147483647:
+            # 拋出例外，中止目前流程：DomainError("請先選擇要評價的訂房紀錄或輸入有效的訂房編號。")。
+            raise DomainError("請先選擇要評價的訂房紀錄或輸入有效的訂房編號。")
+        # 設定 訂單 ID：int(rid_raw)。
+        rid = int(rid_raw)
 
-        rating = payload.get("rating")  # 取出星等評分欄位
-        if type(rating) is not int or not 1 <= rating <= 5:  # 嚴格限制為整數型態且介於 1 至 5（排除布林值 True/False）
-            raise DomainError("請選擇 1 至 5 顆星。")  # 星等不合法時回傳錯誤
+        # 星數只能在允許的範圍內。
+        rating = payload.get("rating")
+        # 檢查條件是否成立：type(rating) is not int or not 1 <= rating <= 5。
+        if type(rating) is not int or not 1 <= rating <= 5:
+            # 拋出例外，中止目前流程：DomainError("請選擇 1 至 5 顆星。")。
+            raise DomainError("請選擇 1 至 5 顆星。")
 
-        comment = payload.get("comment")  # 取出住宿評論文字
-        if (  # 開始檢查評論內容的型態、長度與控制字元
-            not isinstance(comment, str)  # 必須是字串型態
-            or not comment.strip()  # 去除空白後不可為空內容
-            or len(comment) > 500  # 限制最多 500 字避免過長或濫用
-            or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]", comment)  # 禁止夾帶不可見控制字元或非法代理字元
-        ):  # 條件群組結束
-            raise DomainError("請填寫 1 至 500 字的住宿評論。")  # 評論格式不符合時拒絕送出
-        if re.search(r"@|(?:[0-9][ ().+-]*){8}|[A-Za-z][12][0-9]{8}", comment):  # 防護公開個資：阻擋 Email、8 碼以上電話或台灣身分證字號
-            raise DomainError("請移除電子郵件、電話或證件號碼後再送出。")  # 偵測到疑似個資時退回請房客移除
+        # 檢查評價文字，不直接寫入任何使用者輸入。
+        comment = payload.get("comment")
+        # 檢查評論條件是否成立：
+        if (
+            not isinstance(comment, str)
+            or not comment.strip()
+            or len(comment) > 500
+            or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]", comment)
+        ):
+            # 拋出例外，中止目前流程：DomainError("請填寫 1 至 500 字的住宿評論。")。
+            raise DomainError("請填寫 1 至 500 字的住宿評論。")
+        # 檢查可能含有個人資料的留言。
+        if re.search(r"@|(?:[0-9][ ().+-]*){8}|[A-Za-z][12][0-9]{8}", comment):
+            # 拋出例外，中止目前流程：DomainError("請移除電子郵件、電話或證件號碼後再送出。")。
+            raise DomainError("請移除電子郵件、電話或證件號碼後再送出。")
 
-        strategy = resolve_review_strategy(payload.get("auth_mode"), payload)  # 依驗證模式挑選 GoF 策略物件（手機+Email 或 訂房編號+手機）
-        return self.reviews.submit_review(  # 呼叫 Repository 在寫入交易內鎖單、驗證並新增評價
-            reservation_id=rid,  # 傳入已驗證的訂房編號
-            rating=rating,  # 傳入 1–5 整數星等
-            comment=comment.strip(),  # 傳入去首尾空白的評論內容
-            strategy=strategy,  # 傳入選定的身分驗證策略
-            credentials=payload,  # 傳入驗證所需的電話／Email 憑證資料
-        )  # 結束 submit_review 呼叫
+        # 完成檢查後，由資料庫層確認資格並儲存。
+        strategy = resolve_review_strategy(payload.get("auth_mode"), payload)
+        # 將結果回傳給呼叫端：self.reviews.submit_review(。
+        return self.reviews.submit_review(
+            # 設定訂單 ID。
+            reservation_id=rid,
+            # 設定星級評分。
+            rating=rating,
+            # 設定 comment.strip()。
+            comment=comment.strip(),
+            # 設定 strategy。
+            strategy=strategy,
+            # 設定送出資料。
+            credentials=payload,
+        )

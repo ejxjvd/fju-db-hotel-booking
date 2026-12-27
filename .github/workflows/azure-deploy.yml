@@ -1,111 +1,85 @@
 # GitHub Actions 自動測試（含真實 PostgreSQL 17 併發測試）與 Azure App Service 部署
-# 設定自動測試／部署流程的 name: Deploy Hotel Booking V3 to Azure Web App。
+# name: Deploy Hotel Booking V3 to Azure Web App。
 name: Deploy Hotel Booking V3 to Azure Web App
 
-# 設定自動測試／部署流程的 on:。
+
 on:
-  # 設定自動測試／部署流程的 push:。
   push:
     # 推送指定分支時會觸發此工作流程。
     branches: [ main ]
-  # 設定自動測試／部署流程的 workflow_dispatch:。
   workflow_dispatch:
 
-# 設定自動測試／部署流程的 env:。
+
 env:
-  # 設定自動測試／部署流程的 AZURE_WEBAPP_NAME: fju-hotelrv。
+  # 設定 AZURE_WEBAPP_NAME: fju-hotelrv。
   AZURE_WEBAPP_NAME: fju-hotelrv
-  # 設定自動測試／部署流程的 PYTHON_VERSION: '3.12'。
+  # 設定 PYTHON_VERSION: '3.12'。
   PYTHON_VERSION: '3.12'
 
-# 設定自動測試／部署流程的 jobs:。
 jobs:
-  # 設定自動測試／部署流程的 test-and-deploy:。
   test-and-deploy:
-    # 設定自動測試／部署流程的 runs-on: ubuntu-latest。
     runs-on: ubuntu-latest
-    # 設定自動測試／部署流程的 services:。
     services:
-      # 設定自動測試／部署流程的 postgres:。
+      # 設定 postgres:。
       postgres:
-        # 設定自動測試／部署流程的 image: postgres:17。
+        #  postgres:17。
         image: postgres:17
-        # 設定自動測試／部署流程的 env:。
         env:
-          # 設定自動測試／部署流程的 POSTGRES_DB: hotel_booking_test。
+          # POSTGRES_DB: hotel_booking_test。
           POSTGRES_DB: hotel_booking_test
-          # 設定自動測試／部署流程的 POSTGRES_USER: ci_user。
+          # POSTGRES_USER: ci_user。
           POSTGRES_USER: ci_user
-          # 設定自動測試／部署流程的 POSTGRES_PASSWORD: ci_password。
+          # POSTGRES_PASSWORD: ci_password。
           POSTGRES_PASSWORD: ci_password
-        # 設定自動測試／部署流程的 ports:。
         ports:
-          # 設定自動測試／部署流程的 - 5432:5432。
           - 5432:5432
-        # 下面是同一個折疊字串，設定服務的健康檢查參數。
+        # 設定服務的檢查參數。
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    # 設定自動測試／部署流程的 steps:。
     steps:
-      # 設定自動測試／部署流程的 - name: Checkout repository。
       - name: Checkout repository
         # 使用指定版本的 GitHub Action 執行此步驟。
         uses: actions/checkout@v4
 
-      # 設定自動測試／部署流程的 - name: Set up Python。
       - name: Set up Python
         # 使用指定版本的 GitHub Action 執行此步驟。
         uses: actions/setup-python@v5
-        # 設定自動測試／部署流程的 with:。
         with:
-          # 設定自動測試／部署流程的 python-version: ${{ env.PYTHON_VERSION }}。
           python-version: ${{ env.PYTHON_VERSION }}
-          # 設定自動測試／部署流程的 cache: 'pip'。
           cache: 'pip'
 
-      # 設定自動測試／部署流程的 - name: Install dependencies。
       - name: Install dependencies
-        # 設定自動測試／部署流程的 run: |。
         run: |
           # 執行 Python 指令：python -m pip install —upgrade pip。
           python -m pip install --upgrade pip
           # 安裝專案依賴套件。
           pip install -r requirements.txt
 
-      # 設定自動測試／部署流程的 - name: Syntax check & Red-Capable tests (with real PG 17)。
       - name: Syntax check & Red-Capable tests (with real PG 17)
-        # 設定自動測試／部署流程的 env:。
         env:
-          # 設定自動測試／部署流程的 TEST_DATABASE_URL: postgresql://ci_user:ci_password@127.0.0.1:5432/hotel_booking_test。
           TEST_DATABASE_URL: postgresql://ci_user:ci_password@127.0.0.1:5432/hotel_booking_test
-        # 設定自動測試／部署流程的 run: |。
+
         run: |
           # 執行 Python 指令：python -m compileall -q app.py db.py reviews.py stay.py settings.py expire_pending.py review_ad…。
           python -m compileall -q app.py db.py reviews.py stay.py settings.py expire_pending.py review_admin.py domain application infrastructure presentation
           # 執行 Python 指令：python -B -m unittest discover -s tests -p "test_*.py" -v。
           python -B -m unittest discover -s tests -p "test_*.py" -v
 
-      # 設定自動測試／部署流程的 - name: Package application (exclude report drafts & dev artifacts)。
       - name: Package application (exclude report drafts & dev artifacts)
-        # 設定自動測試／部署流程的 run: |。
         run: |
           # 將部署需要的程式碼打包，排除測試、秘密設定與開發資料。
           zip -r release.zip . -x ".git/*" ".github/*" ".venv/*" "report/*" "docs/site/*" "tests/*" "*.env*" "*.PublishSettings"
-
-      # 設定自動測試／部署流程的 - name: Deploy to Azure Web App。
+      
       - name: Deploy to Azure Web App
         # 只有設定 Azure 部署憑證時才執行部署。
         if: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
         # 使用指定版本的 GitHub Action 執行此步驟。
         uses: azure/webapps-deploy@v3
-        # 設定自動測試／部署流程的 with:。
         with:
-          # 設定自動測試／部署流程的 app-name: ${{ env.AZURE_WEBAPP_NAME }}。
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           # 由 GitHub Secrets 提供部署憑證，不寫入原始碼。
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          # 設定自動測試／部署流程的 package: release.zip。
           package: release.zip
