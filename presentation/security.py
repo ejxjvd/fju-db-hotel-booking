@@ -37,7 +37,7 @@ HOLD_MINUTES = 30
 
 # 用本地記憶體限制短時間內的重複請求。
 class SlidingWindowRateLimiter:
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
+
     """執行緒安全之滑動視窗限流器（符合 RateLimiterPort 介面，未來可插拔 Redis）。"""
 
     # 將允許的次數和時間窗口封裝在限流器。
@@ -99,7 +99,7 @@ llm_limiter = SlidingWindowRateLimiter(max_requests=25, window_seconds=60)
 
 # 取得經過可信代理處理的來源 IP。
 def client_ip() -> str:
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
+
     """讀取經 ProxyFix 正規化後之真實用戶端 IP。"""
     # 將結果回傳給呼叫端：(request.remote_addr or "unknown").strip()[:64]。
     return (request.remote_addr or "unknown").strip()[:64]
@@ -117,7 +117,7 @@ def csrf_token() -> str:
 
 # 訂房成功後記錄目前瀏覽器可管理的訂單。
 def grant_order_session(reservation_id: int) -> None:
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
+
     """僅於訂房成功後授權目前瀏覽器 Session 30 分鐘快速操作。"""
     # 設定 now：int(time())。
     now = int(time())
@@ -137,7 +137,7 @@ def has_order_session(reservation_id: int) -> bool:
 
 # 將共通安全規則註冊到 Flask。
 def init_security(app) -> None:
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
+
     """註冊全域 Default-Deny CSRF 防護與私有頁面安全標頭。"""
 
     # 每個請求進入路由前先執行安全檢查。

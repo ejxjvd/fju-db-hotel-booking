@@ -1,4 +1,3 @@
-# 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
 """豪華訂房系統 V3.0 — Flask 入口與 Pragmatic Hexagonal Lite 依賴注入組裝。
 保持 `gunicorn app:app` 啟動介面 100% 相容。
 """
@@ -38,46 +37,31 @@ from db import DatabaseNotConfigured, database
 from domain.value_objects import ConflictError, DomainError, OffTopicQueryError
 # 從 infrastructure.llm_concierge_acl 匯入這裡要使用的功能。
 from infrastructure.llm_concierge_acl import (
-    # 提供 DEFAULT_BASE_URL 這項匯入名稱、參數或資料值。
     DEFAULT_BASE_URL,
-    # 提供 DEFAULT_MODEL 這項匯入名稱、參數或資料值。
     DEFAULT_MODEL,
-    # 提供 GroqConciergeAdapter 這項匯入名稱、參數或資料值。
     GroqConciergeAdapter,
-    # 提供 provider_label 這項匯入名稱、參數或資料值。
     provider_label,
 )
 # 從 infrastructure.pg_repositories 匯入這裡要使用的功能。
 from infrastructure.pg_repositories import (
-    # 提供 PostgresReservationRepo 這項匯入名稱、參數或資料值。
     PostgresReservationRepo,
-    # 提供 PostgresReviewRepo 這項匯入名稱、參數或資料值。
     PostgresReviewRepo,
-    # 提供 PostgresRoomCatalogRepo 這項匯入名稱、參數或資料值。
     PostgresRoomCatalogRepo,
 )
 # 從 presentation.security 匯入這裡要使用的功能。
 from presentation.security import (
-    # 提供 client_ip 這項匯入名稱、參數或資料值。
     client_ip,
-    # 提供 csrf_token 這項匯入名稱、參數或資料值。
     csrf_token,
-    # 提供 grant_order_session 這項匯入名稱、參數或資料值。
     grant_order_session,
-    # 提供 has_order_session 這項匯入名稱、參數或資料值。
     has_order_session,
-    # 提供 init_security 這項匯入名稱、參數或資料值。
     init_security,
-    # 提供 llm_limiter 這項匯入名稱、參數或資料值。
     llm_limiter,
-    # 提供 lookup_limiter 這項匯入名稱、參數或資料值。
     lookup_limiter,
 )
 # 從 reviews 匯入這裡要使用的功能：init_review_key, review_code。
 from reviews import init_review_key, review_code
 # 從 settings 匯入這裡要使用的功能：secret, settings。
 from settings import secret, settings
-
 # 建立 Flask 網站，讓反向代理傳來的網址與來源資訊能正確使用。
 app = Flask(__name__)
 # 設定 app.wsgi_app：ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)。
@@ -390,13 +374,9 @@ def booking():
             alternatives=alts,
             # 設定 fallback_query：{。
             fallback_query={
-                # 在回傳／設定資料中放入 房型 ID。
                 "type_id": request.args.get("type_id", ""),
-                # 在回傳／設定資料中放入 入住日。
                 "check_in": request.args.get("check_in", ""),
-                # 在回傳／設定資料中放入 退房日。
                 "check_out": request.args.get("check_out", ""),
-                # 在回傳／設定資料中放入 入住人數。
                 "guests": request.args.get("guests", "2"),
             },
         # 提供這一步所需的參數、值或運算式：), exc.http_status。

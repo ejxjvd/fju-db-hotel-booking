@@ -196,7 +196,7 @@ class PostgresRoomCatalogRepo:
 
     # 原條件沒有結果時，依規則放寬限制尋找替代房型。
     def search_available_alternatives(self, period: StayPeriod, guests: int) -> list[dict]:
-        # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
+    
         """嚴格預算 0 筆時回傳符合人數與日期之全部可訂房型；若仍空再回傳當期全部空房。"""
         # 設定 查詢資料列：self.search_available_room_types(period, guests, None, None)。
         rows = self.search_available_room_types(period, guests, None, None)
@@ -243,7 +243,7 @@ class PostgresRoomCatalogRepo:
 
     # 完整房態需要把實體房間與日期區間一起整理。
     def get_room_rack(self, period: StayPeriod) -> dict:
-        # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
+    
         """CQRS 唯讀查詢（Agoda/Booking 風格）：零商業營收，全為旅客友善指標。"""
         # 設定 查詢參數：{"arrival": period.check_in, "departure": period.check_out}。
         params = {"arrival": period.check_in, "departure": period.check_out}

@@ -13,7 +13,6 @@ from psycopg.rows import dict_row
 
 # 統一資料庫未正確設定時的錯誤。
 class DatabaseNotConfigured(Exception):
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
     """本機或雲端環境設定尚未填妥。"""
 
 
@@ -80,7 +79,6 @@ def _connection(*, writable):
 
 # 一般查詢使用唯讀連線。
 def database():
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
     """查詢使用唯讀交易。"""
     # 將結果回傳給呼叫端：_connection(writable=False)。
     return _connection(writable=False)
@@ -88,7 +86,6 @@ def database():
 
 # 新增、修改、刪除則透過寫入交易。
 def write_database():
-    # 這段是多行字串（可能是文件說明、SQL 或提示詞），保留原字串以免改變程式行為。
     """訂房與刪除專用交易，例外離開時自動回滾。"""
     # 將結果回傳給呼叫端：_connection(writable=True)。
     return _connection(writable=True)
